@@ -59,6 +59,31 @@ class GrpcErrorTranslatorTest {
         assertInstanceOf(UmaDbException.InvalidArgumentException.class,
                 GrpcErrorTranslator.translate(
                         statusWithDetails(Umadb.ErrorResponse.ErrorType.INVALID_ARGUMENT, "invalid")));
+        assertInstanceOf(UmaDbException.CancelledByServerException.class,
+                GrpcErrorTranslator.translate(
+                        statusWithDetails(Umadb.ErrorResponse.ErrorType.CANCELLED_BY_SERVER, "shutting down")));
+    }
+
+    @Test
+    void cancelledStatusWithoutDetailsIsNotAttributedToTheServer() {
+        // The client's own cancellations also surface as CANCELLED, so only the structured
+        // error type may produce a CancelledByServerException
+        var translated = GrpcErrorTranslator.translate(new StatusRuntimeException(Status.CANCELLED));
+
+        assertEquals(UmaDbException.class, translated.getClass());
+    }
+
+    @Test
+    void cancelledStatusWithServerDetailsIsAttributedToTheServer() {
+        var e = new StatusRuntimeException(
+                Status.CANCELLED,
+                trailersWith(Umadb.ErrorResponse.ErrorType.CANCELLED_BY_SERVER, "server shutting down")
+        );
+
+        var translated = GrpcErrorTranslator.translate(e);
+
+        assertInstanceOf(UmaDbException.CancelledByServerException.class, translated);
+        assertEquals("server shutting down", translated.getMessage());
     }
 
     @Test

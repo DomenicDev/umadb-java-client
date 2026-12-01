@@ -85,6 +85,7 @@ final class GrpcErrorTranslator {
             case INTERNAL -> new UmaDbException.InternalException(errorMessage);
             case AUTHENTICATION -> new UmaDbException.AuthenticationException(errorMessage);
             case INVALID_ARGUMENT -> new UmaDbException.InvalidArgumentException(errorMessage);
+            case CANCELLED_BY_SERVER -> new UmaDbException.CancelledByServerException(errorMessage);
             case UNRECOGNIZED -> new UmaDbException(errorMessage);
         };
     }

@@ -2,7 +2,9 @@
 
 A lightweight Java client for interacting with the [UmaDB event store](https://umadb.io/) via gRPC, supporting event appends, queries, and live event streaming.
 
-> **Requires UmaDB 0.7.5 or newer.**
+> **Requires UmaDB 0.8.1 or newer.** Servers from 0.7.5 on work for everything except
+> `getServerInfo()` and reads positioned with `after`. Be careful with the second one:
+> older servers silently ignore `after` and read from the beginning.
 
 ## Installation
 
@@ -68,8 +70,7 @@ public final class UmaDbExample {
             // 3. Read events
             // -----------------------------------------------------------------
             ReadRequest readRequest = ReadRequest.builder()
-                    .start(0)                  // from the beginning; no query reads all events
-                    .limit(10)
+                    .limit(10)                 // no query and no position: the first 10 events
                     .build();
 
             Iterator<ReadResponse> readIterator = client.handle(readRequest);
@@ -138,6 +139,25 @@ ReadRequest request = ReadRequest.builder()
         .limit(1)
         .build();
 ```
+
+### Reading from a position
+
+`after` positions a read *exclusively* in the direction of the read. A forwards read
+returns events after the position, and a backwards read returns events before it. That
+makes paging straightforward, because the last position you saw is where the next page
+continues:
+
+```java
+long lastSeen = 0;
+ReadRequest nextPage = ReadRequest.builder()
+        .query(query)
+        .after(lastSeen)
+        .limit(100)
+        .build();
+```
+
+`after` replaces the inclusive `start`, which is deprecated (see
+[Migrating from 0.7](#migrating-from-07)).
 
 ### Using TLS and API Key 
 
@@ -270,6 +290,21 @@ Iterator<SubscribeResponse> subscription = client.subscribe(
 `getTrackingInfo` returns `Optional.empty()` for a source that has never been
 checkpointed.
 
+### Server information
+
+`getServerInfo()` reports the release version of the connected server and the wire
+protocol version it speaks. Use it to log what you are talking to, or to check that the
+server supports a feature before you rely on it:
+
+```java
+ServerInfo info = client.getServerInfo();
+System.out.println("Connected to UmaDB " + info.version()
+        + " (protocol " + info.protocolVersion() + ")");
+```
+
+Protocol version `1` corresponds to UmaDB 0.7.x and `2` to 0.8.1. Servers older than
+0.8.1 do not implement the call, so it fails with an `UmaDbException`.
+
 ---
 
 ## Asynchronous client
@@ -299,6 +334,7 @@ appended.thenAccept(response ->
 
 CompletableFuture<Long> head = client.getHeadPosition();
 CompletableFuture<Optional<Long>> cursor = client.getTrackingInfo("order-projection");
+CompletableFuture<ServerInfo> info = client.getServerInfo();
 ```
 
 Reads and subscriptions deliver their batches to a `UmaDbStreamObserver` and hand back a
@@ -410,6 +446,35 @@ Events held in memory are roughly `outstanding demand × batch size`, where batc
 the one set on the `ReadRequest` or `SubscribeRequest`.
 
 ---
+
+## Migrating from 0.7
+
+This release targets the UmaDB 0.8.1 proto. Existing code keeps compiling and keeps
+working against the same servers as before.
+
+**`ReadRequest.start` is deprecated in favour of `after`.** The two differ by one, because
+`start` is inclusive and `after` is exclusive in the direction of the read:
+
+```java
+// Before: read from position 42 onwards (inclusive)
+ReadRequest request = ReadRequest.all().withStart(42);
+
+// After: read everything after position 41 (exclusive)
+ReadRequest request = ReadRequest.builder().after(41).build();
+```
+
+`start` is still sent to the server when you use it. The two cannot be combined:
+`new ReadRequest(...)` rejects a request with both set. `withStart`/`withAfter` and the
+builder's `start`/`after` replace each other, so whichever you set last wins.
+`ReadRequest` gained an `after` component; the previous five-argument constructor still
+works and leaves `after` unset.
+
+**`getServerInfo()` is new** on both `UmaDbClient` and `UmaDbAsyncClient`. If you
+implement either interface yourself, for example as a test double, you need to add it.
+
+**`UmaDbException.CancelledByServerException` is new.** It reports requests the server
+cancelled, for example while it shuts down. Cancellations you start yourself (cancelling
+a stream, or `shutdown()`) are not reported with this type.
 
 ## Migrating from 0.5
 

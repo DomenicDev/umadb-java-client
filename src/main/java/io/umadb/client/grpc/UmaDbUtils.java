@@ -83,6 +83,7 @@ public final class UmaDbUtils {
                 .build();
     }
 
+    @SuppressWarnings("deprecation") // start is still sent for requests that use it
     public static Umadb.ReadRequest toUmadbReadRequest(ReadRequest readRequest) {
         var readRequestBuilder = Umadb.ReadRequest.newBuilder();
         if (readRequest.query() != null) {
@@ -90,6 +91,9 @@ public final class UmaDbUtils {
         }
         if (readRequest.start() != null) {
             readRequestBuilder.setStart(readRequest.start());
+        }
+        if (readRequest.after() != null) {
+            readRequestBuilder.setAfter(readRequest.after());
         }
         if (readRequest.backwards() != null) {
             readRequestBuilder.setBackwards(readRequest.backwards());
@@ -134,6 +138,13 @@ public final class UmaDbUtils {
     public static SubscribeResponse toSubscribeResponse(Umadb.SubscribeResponse umadbSubscribeResponse) {
         var sequencedEvents = umadbSubscribeResponse.getEventsList().stream().map(UmaDbUtils::toSequencedEvent).toList();
         return new SubscribeResponse(sequencedEvents);
+    }
+
+    public static ServerInfo toServerInfo(Umadb.ServerInfoResponse umadbServerInfoResponse) {
+        return new ServerInfo(
+                umadbServerInfoResponse.getVersion(),
+                umadbServerInfoResponse.getProtocolVersion()
+        );
     }
 
     public static SequencedEvent toSequencedEvent(Umadb.SequencedEvent umadbSequencedEvent) {

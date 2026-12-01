@@ -85,4 +85,17 @@ public sealed class UmaDbException extends RuntimeException {
             super(message);
         }
     }
+
+    /**
+     * Indicates that the server cancelled the request, for example because it is
+     * shutting down. The request may succeed if retried against a running server.
+     * <p>
+     * Cancellations initiated by the client itself, such as cancelling a stream or
+     * shutting the client down, are not reported with this type.
+     */
+    public static final class CancelledByServerException extends UmaDbException {
+        public CancelledByServerException(String message) {
+            super(message);
+        }
+    }
 }

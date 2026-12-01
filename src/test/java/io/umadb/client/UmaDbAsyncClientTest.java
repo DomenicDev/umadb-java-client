@@ -369,4 +369,14 @@ class UmaDbAsyncClientTest {
             }
         }
     }
+
+
+    @Test
+    @Order(14)
+    void testGetServerInfo() throws Exception {
+        ServerInfo info = await(client.getServerInfo());
+
+        assertEquals(UmaDbContainer.DEFAULT_TAG, info.version());
+        assertEquals(2, info.protocolVersion());
+    }
 }

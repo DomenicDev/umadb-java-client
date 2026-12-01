@@ -68,6 +68,17 @@ public interface UmaDbAsyncClient extends AutoCloseable {
     CompletableFuture<Long> getHeadPosition();
 
     /**
+     * Returns information about the connected server, such as its release and wire
+     * protocol versions.
+     * <p>
+     * Requires UmaDB 0.8.1 or newer; against older servers the future completes
+     * exceptionally with an {@link UmaDbException}.
+     *
+     * @return a future completing with the server's version information
+     */
+    CompletableFuture<ServerInfo> getServerInfo();
+
+    /**
      * Returns the last recorded position for a named source.
      *
      * @param source the unique identifier of the consumer or projection

@@ -176,6 +176,17 @@ public final class UmaDbClientImpl implements UmaDbClient {
     }
 
     @Override
+    public ServerInfo getServerInfo() {
+        try {
+            return UmaDbUtils.toServerInfo(
+                    blockingStub.getServerInfo(Umadb.ServerInfoRequest.getDefaultInstance())
+            );
+        } catch (StatusRuntimeException e) {
+            throw GrpcErrorTranslator.translate(e);
+        }
+    }
+
+    @Override
     public void shutdown() {
         connection.shutdown(this::cancelLiveStreams);
     }

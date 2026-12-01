@@ -272,4 +272,36 @@ class UmaDbClientTest {
                 "Tracking cursor should advance with the append");
     }
 
+
+    @Test
+    @Order(9)
+    void testGetServerInfo() {
+        ServerInfo info = client.getServerInfo();
+
+        assertEquals(UmaDbContainer.DEFAULT_TAG, info.version());
+        assertEquals(2, info.protocolVersion());
+    }
+
+    @Test
+    @Order(10)
+    void testReadAfterIsExclusiveInBothDirections() {
+        String tag = "read-after-" + UUID.randomUUID();
+        long first = client.handle(AppendRequest.builder().event(createEvent("read-after", List.of(tag), "1")).build()).position();
+        long second = client.handle(AppendRequest.builder().event(createEvent("read-after", List.of(tag), "2")).build()).position();
+        long third = client.handle(AppendRequest.builder().event(createEvent("read-after", List.of(tag), "3")).build()).position();
+        Query query = Query.builder().item(i -> i.tag(tag)).build();
+
+        List<Long> forwards = readPositions(ReadRequest.builder().query(query).after(first).build());
+        List<Long> backwards = readPositions(ReadRequest.builder().query(query).after(third).backwards().build());
+
+        assertEquals(List.of(second, third), forwards, "Forwards read must start strictly after the position");
+        assertEquals(List.of(second, first), backwards, "Backwards read must start strictly before the position");
+    }
+
+    private List<Long> readPositions(ReadRequest request) {
+        var positions = new java.util.ArrayList<Long>();
+        client.handle(request).forEachRemaining(response ->
+                response.events().forEach(se -> positions.add(se.position())));
+        return positions;
+    }
 }

@@ -60,7 +60,7 @@ message AppendCondition {
 message ReadRequest {
   // The filter criteria to apply. If omitted, all events are returned.
   optional Query query = 1;
-  // The sequence position to start reading from.
+  // The sequence number to begin reading from (inclusive). Will be deprecated in a future version. Use `after` instead.
   optional uint64 start = 2;
   // If true, reads events in reverse order (from newest to oldest).
   optional bool backwards = 3;
@@ -70,6 +70,8 @@ message ReadRequest {
   optional bool subscribe = 5 [deprecated=true];
   // The maximum number of events to include in a single response chunk/batch.
   optional uint32 batch_size = 6;
+  // The sequence number to begin reading (exclusive).
+  optional uint64 after = 7;
 }
 
 // A chunk of historical events returned from a Read request.
@@ -84,7 +86,7 @@ message ReadResponse {
 message SubscribeRequest {
   // The filter criteria for the events you want to listen to.
   optional Query query = 1;
-  // The sequence position to start subscribing from (allows resuming a disconnected stream).
+  // The sequence number to start subscribing from (exclusive).
   optional uint64 after = 2;
   // The maximum number of events to buffer/send in a single stream push.
   optional uint32 batch_size = 3;
@@ -99,7 +101,7 @@ message SubscribeResponse {
 message TrackingInfo {
   // The unique identifier of the consumer, projection, or system tracking the events.
   string source = 1;
-  // The sequence position up to which the source has successfully processed.
+  // The sequence number up to which the source has successfully processed.
   uint64 position = 2;
 }
 
@@ -164,7 +166,20 @@ message ErrorResponse {
     AUTHENTICATION = 5;
     // The request was malformed or contained invalid parameters.
     INVALID_ARGUMENT = 6;
+    // The request was cancelled by the server.
+    CANCELLED_BY_SERVER = 7;
   }
+}
+
+message ServerInfoRequest {}
+
+message ServerInfoResponse {
+  // Crate/release version string from Cargo.toml, e.g. "0.8.1"
+  string version = 1;
+
+  // Monotonically increasing wire protocol version within umadb.v1.
+  // 1 = 0.7.x (initial v1), 2 = 0.8.1 (adds `after` and `GetServerInfo`)
+  uint32 protocol_version = 2;
 }
 
 // Service providing Event Store RPCs supporting DCB.
@@ -184,4 +199,7 @@ service DCB {
 
   // Gets the last record position for a named source.
   rpc GetTrackingInfo(TrackingRequest) returns (TrackingResponse);
+
+  // Returns information about the server (crate version string and protocol version number).
+  rpc GetServerInfo(ServerInfoRequest) returns (ServerInfoResponse);
 }

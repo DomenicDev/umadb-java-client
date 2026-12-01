@@ -116,6 +116,18 @@ public interface UmaDbClient {
     long getHeadPosition();
 
     /**
+     * Returns information about the connected server, such as its release and wire
+     * protocol versions.
+     * <p>
+     * Requires UmaDB 0.8.1 or newer; older servers do not implement this call and it
+     * fails with an {@link UmaDbException}.
+     *
+     * @return the server's version information
+     * @throws UmaDbException if the information cannot be retrieved
+     */
+    ServerInfo getServerInfo();
+
+    /**
      * Shuts down the client, closing any active connections and releasing resources.
      * <p>
      * After calling this method, the client should not be used for any further operations.

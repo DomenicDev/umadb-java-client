@@ -89,6 +89,15 @@ public final class UmaDbAsyncClientImpl implements UmaDbAsyncClient {
     }
 
     @Override
+    public CompletableFuture<ServerInfo> getServerInfo() {
+        var request = Umadb.ServerInfoRequest.getDefaultInstance();
+        return this.unaryCall(
+                (stub, observer) -> stub.getServerInfo(request, observer),
+                UmaDbUtils::toServerInfo
+        );
+    }
+
+    @Override
     public CompletableFuture<Optional<Long>> getTrackingInfo(String source) {
         if (source == null || source.isBlank()) {
             throw new IllegalArgumentException("source must not be null or blank");
