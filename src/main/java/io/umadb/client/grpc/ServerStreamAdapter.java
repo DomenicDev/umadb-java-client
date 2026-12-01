@@ -33,28 +33,28 @@ import java.util.function.Function;
  * than {@link ClientCallStreamObserver#cancel}, because the latter is only safe on the
  * call's own thread whereas the context is explicitly safe to cancel from anywhere.
  *
- * @param <Req> the protobuf request type
- * @param <Res> the protobuf response type
+ * @param <Q> the protobuf request type
+ * @param <R> the protobuf response type
  * @param <T>   the domain type delivered to the consumer
  */
-final class ServerStreamAdapter<Req, Res, T>
-        implements ClientResponseObserver<Req, Res>, UmaDbStream {
+final class ServerStreamAdapter<Q, R, T>
+        implements ClientResponseObserver<Q, R>, UmaDbStream {
 
     private final UmaDbStreamObserver<T> downstream;
-    private final Function<Res, T> mapper;
+    private final Function<R, T> mapper;
     private final Context.CancellableContext callContext;
     private final Set<ServerStreamAdapter<?, ?, ?>> registry;
 
     private final AtomicBoolean terminated = new AtomicBoolean();
     private final AtomicLong demandBeforeStart = new AtomicLong();
-    private final AtomicReference<ClientCallStreamObserver<Req>> upstream = new AtomicReference<>();
+    private final AtomicReference<ClientCallStreamObserver<Q>> upstream = new AtomicReference<>();
 
     private volatile boolean started;
     private volatile boolean pullMode;
 
     ServerStreamAdapter(
             UmaDbStreamObserver<T> downstream,
-            Function<Res, T> mapper,
+            Function<R, T> mapper,
             Context.CancellableContext callContext,
             Set<ServerStreamAdapter<?, ?, ?>> registry
     ) {
@@ -69,7 +69,7 @@ final class ServerStreamAdapter<Req, Res, T>
     // ------------------------------------------------------------------
 
     @Override
-    public void beforeStart(ClientCallStreamObserver<Req> requestStream) {
+    public void beforeStart(ClientCallStreamObserver<Q> requestStream) {
         upstream.set(requestStream);
 
         // Give the consumer its handle before anything can arrive. This is the only point
@@ -100,7 +100,7 @@ final class ServerStreamAdapter<Req, Res, T>
     }
 
     @Override
-    public void onNext(Res value) {
+    public void onNext(R value) {
         if (terminated.get()) {
             return;
         }

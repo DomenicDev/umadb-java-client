@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,8 @@ class TrackingInfoTest {
     private static final String SOURCE = "order-projection";
 
     @Test
-    void of_shouldCreateTrackingInfo() {
+    @DisplayName("of() should create TrackingInfo")
+    void ofShouldCreateTrackingInfo() {
         TrackingInfo trackingInfo = TrackingInfo.of(SOURCE, 42L);
 
         assertEquals(SOURCE, trackingInfo.source());
@@ -18,23 +20,27 @@ class TrackingInfoTest {
     }
 
     @Test
-    void constructor_shouldAllowZeroPosition() {
+    @DisplayName("Constructor should allow zero position")
+    void constructorShouldAllowZeroPosition() {
         assertEquals(0L, new TrackingInfo(SOURCE, 0L).position());
     }
 
     @Test
-    void constructor_shouldThrowException_forNullOrBlankSource() {
+    @DisplayName("Constructor should throw exception for null or blank source")
+    void constructorShouldThrowExceptionForNullOrBlankSource() {
         assertThrows(IllegalArgumentException.class, () -> new TrackingInfo(null, 1L));
         assertThrows(IllegalArgumentException.class, () -> new TrackingInfo("   ", 1L));
     }
 
     @Test
-    void constructor_shouldThrowException_forNegativePosition() {
+    @DisplayName("Constructor should throw exception for negative position")
+    void constructorShouldThrowExceptionForNegativePosition() {
         assertThrows(IllegalArgumentException.class, () -> new TrackingInfo(SOURCE, -1L));
     }
 
     @Test
-    void at_shouldReturnTrackingInfoWithUpdatedPosition() {
+    @DisplayName("at() should return TrackingInfo with updated position")
+    void atShouldReturnTrackingInfoWithUpdatedPosition() {
         TrackingInfo advanced = TrackingInfo.of(SOURCE, 1L).at(99L);
 
         assertEquals(SOURCE, advanced.source());
@@ -42,10 +48,12 @@ class TrackingInfoTest {
     }
 
     @Nested
+    @DisplayName("Builder")
     class BuilderTest {
 
         @Test
-        void build_shouldEqualTrackingInfoOf() {
+        @DisplayName("build() should equal TrackingInfo.of()")
+        void buildShouldEqualTrackingInfoOf() {
             TrackingInfo built = TrackingInfo.builder()
                     .source("order-projection")
                     .position(42L)
@@ -55,27 +63,30 @@ class TrackingInfoTest {
         }
 
         @Test
-        void build_shouldAcceptPositionZero() {
+        @DisplayName("build() should accept position zero")
+        void buildShouldAcceptPositionZero() {
             TrackingInfo built = TrackingInfo.builder().source("s").position(0L).build();
 
             assertEquals(0L, built.position());
         }
 
         @Test
-        void build_withoutPosition_shouldThrow() {
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> TrackingInfo.builder().source("s").build());
+        @DisplayName("build() without position should throw")
+        void buildWithoutPositionShouldThrow() {
+            TrackingInfo.Builder withoutPosition = TrackingInfo.builder().source("s");
+            var ex = assertThrows(IllegalArgumentException.class, withoutPosition::build);
             assertEquals("position must be set", ex.getMessage());
         }
 
         @Test
-        void build_shouldApplyConstructorValidation() {
-            var missingSource = assertThrows(IllegalArgumentException.class,
-                    () -> TrackingInfo.builder().position(1L).build());
+        @DisplayName("build() should apply constructor validation")
+        void buildShouldApplyConstructorValidation() {
+            TrackingInfo.Builder withoutSource = TrackingInfo.builder().position(1L);
+            var missingSource = assertThrows(IllegalArgumentException.class, withoutSource::build);
             assertEquals("source must not be null or blank", missingSource.getMessage());
 
-            assertThrows(IllegalArgumentException.class,
-                    () -> TrackingInfo.builder().source("s").position(-1L).build());
+            TrackingInfo.Builder negativePosition = TrackingInfo.builder().source("s").position(-1L);
+            assertThrows(IllegalArgumentException.class, negativePosition::build);
         }
     }
 }

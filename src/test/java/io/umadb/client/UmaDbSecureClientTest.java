@@ -26,6 +26,7 @@ class UmaDbSecureClientTest {
             .withApiKey(TEST_API_KEY);
 
     @Test
+    @DisplayName("Secure connection with properly configured client")
     void testSecureConnectionWithProperlyConfiguredClient() {
         var client = UmaDbClient.builder()
                 .withHost(SECURED_UMA_DB_CONTAINER.getHost())
@@ -43,36 +44,38 @@ class UmaDbSecureClientTest {
     }
 
     @Test
+    @DisplayName("Connect with an insecure client")
     void testConnectWithAnInsecureClient() {
-        assertThrows(
-                UmaDbException.class,
-                () -> {
-                    var client = UmaDbClient.builder()
-                            .withHost(SECURED_UMA_DB_CONTAINER.getHost())
-                            .withPort(SECURED_UMA_DB_CONTAINER.getExposedGrpcPort())
-                            .build();
+        var client = UmaDbClient.builder()
+                .withHost(SECURED_UMA_DB_CONTAINER.getHost())
+                .withPort(SECURED_UMA_DB_CONTAINER.getExposedGrpcPort())
+                .build();
+        var request = getSampleAppendRequest();
 
-                    client.connect();
-
-                    client.handle(getSampleAppendRequest());
-                });
+        client.connect();
+        try {
+            assertThrows(UmaDbException.class, () -> client.handle(request));
+        } finally {
+            client.shutdown();
+        }
     }
 
     @Test
+    @DisplayName("Connect with secure client but no API key")
     void testConnectWithSecureClientButNoApiKey() {
-        assertThrows(
-                UmaDbException.AuthenticationException.class,
-                () -> {
-                    var client = UmaDbClient.builder()
-                            .withHost(SECURED_UMA_DB_CONTAINER.getHost())
-                            .withPort(SECURED_UMA_DB_CONTAINER.getExposedGrpcPort())
-                            .withCertificateAuthority(CLASS_PATH_TLS_CERT)
-                            .build();
+        var client = UmaDbClient.builder()
+                .withHost(SECURED_UMA_DB_CONTAINER.getHost())
+                .withPort(SECURED_UMA_DB_CONTAINER.getExposedGrpcPort())
+                .withCertificateAuthority(CLASS_PATH_TLS_CERT)
+                .build();
+        var request = getSampleAppendRequest();
 
-                    client.connect();
-
-                    client.handle(getSampleAppendRequest());
-                });
+        client.connect();
+        try {
+            assertThrows(UmaDbException.AuthenticationException.class, () -> client.handle(request));
+        } finally {
+            client.shutdown();
+        }
     }
 
     private static AppendRequest getSampleAppendRequest() {

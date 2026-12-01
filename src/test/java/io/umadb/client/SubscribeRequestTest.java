@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,8 @@ class SubscribeRequestTest {
     private static final Query QUERY = Query.empty();
 
     @Test
-    void all_shouldCreateRequestWithDefaults() {
+    @DisplayName("all() should create request with defaults")
+    void allShouldCreateRequestWithDefaults() {
         SubscribeRequest request = SubscribeRequest.all();
 
         assertNull(request.query());
@@ -19,7 +21,8 @@ class SubscribeRequestTest {
     }
 
     @Test
-    void of_shouldCreateRequestWithQuery() {
+    @DisplayName("of() should create request with query")
+    void ofShouldCreateRequestWithQuery() {
         SubscribeRequest request = SubscribeRequest.of(QUERY);
 
         assertEquals(QUERY, request.query());
@@ -28,7 +31,8 @@ class SubscribeRequestTest {
     }
 
     @Test
-    void after_shouldReturnRequestWithUpdatedResumePoint() {
+    @DisplayName("after() should return request with updated resume point")
+    void afterShouldReturnRequestWithUpdatedResumePoint() {
         SubscribeRequest request = SubscribeRequest.of(QUERY).after(100L);
 
         assertEquals(QUERY, request.query());
@@ -36,20 +40,23 @@ class SubscribeRequestTest {
     }
 
     @Test
-    void withBatchSize_shouldReturnRequestWithUpdatedBatchSize() {
+    @DisplayName("withBatchSize() should return request with updated batch size")
+    void withBatchSizeShouldReturnRequestWithUpdatedBatchSize() {
         SubscribeRequest request = SubscribeRequest.all().withBatchSize(25);
 
         assertEquals(25, request.batchSize());
     }
 
     @Test
-    void constructor_shouldThrowException_forNegativeAfter() {
+    @DisplayName("Constructor should throw exception for negative after")
+    void constructorShouldThrowExceptionForNegativeAfter() {
         assertThrows(IllegalArgumentException.class,
                 () -> new SubscribeRequest(QUERY, -1L, null));
     }
 
     @Test
-    void constructor_shouldThrowException_forZeroOrNegativeBatchSize() {
+    @DisplayName("Constructor should throw exception for zero or negative batch size")
+    void constructorShouldThrowExceptionForZeroOrNegativeBatchSize() {
         assertThrows(IllegalArgumentException.class,
                 () -> new SubscribeRequest(QUERY, null, 0));
         assertThrows(IllegalArgumentException.class,
@@ -57,15 +64,18 @@ class SubscribeRequestTest {
     }
 
     @Nested
+    @DisplayName("Builder")
     class BuilderTest {
 
         @Test
-        void emptyBuilder_shouldEqualAll() {
+        @DisplayName("An empty builder should equal all()")
+        void emptyBuilderShouldEqualAll() {
             assertEquals(SubscribeRequest.all(), SubscribeRequest.builder().build());
         }
 
         @Test
-        void build_shouldEqualRequestCreatedViaFactories() {
+        @DisplayName("build() should equal request created via factories")
+        void buildShouldEqualRequestCreatedViaFactories() {
             SubscribeRequest built = SubscribeRequest.builder()
                     .query(QUERY)
                     .after(5L)
@@ -76,11 +86,13 @@ class SubscribeRequestTest {
         }
 
         @Test
-        void build_shouldApplyConstructorValidation() {
-            assertThrows(IllegalArgumentException.class,
-                    () -> SubscribeRequest.builder().after(-1L).build());
-            assertThrows(IllegalArgumentException.class,
-                    () -> SubscribeRequest.builder().batchSize(0).build());
+        @DisplayName("build() should apply constructor validation")
+        void buildShouldApplyConstructorValidation() {
+            SubscribeRequest.Builder negativeAfter = SubscribeRequest.builder().after(-1L);
+            SubscribeRequest.Builder zeroBatchSize = SubscribeRequest.builder().batchSize(0);
+
+            assertThrows(IllegalArgumentException.class, negativeAfter::build);
+            assertThrows(IllegalArgumentException.class, zeroBatchSize::build);
         }
     }
 }

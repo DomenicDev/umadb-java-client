@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -15,10 +16,13 @@ class EventTest {
 
     private static final String TYPE = "user.created";
     private static final String TAG = "user";
-    private static final byte[] DATA = new byte[]{1, 2, 3};
+    private static final byte[] DATA = {1, 2, 3};
+    private static final List<String> TAGS = List.of("a");
+    private static final UUID EVENT_ID = UUID.randomUUID();
 
     @Test
-    void constructor_shouldCreateEvent_whenAllFieldsAreValid() {
+    @DisplayName("Constructor should create event when all fields are valid")
+    void constructorShouldCreateEventWhenAllFieldsAreValid() {
         UUID id = UUID.randomUUID();
         List<String> tags = List.of("a", "b");
 
@@ -32,27 +36,31 @@ class EventTest {
     }
 
     @Test
-    void constructor_shouldTreatNullMetadataAsEmpty() {
+    @DisplayName("Constructor should treat null metadata as empty")
+    void constructorShouldTreatNullMetadataAsEmpty() {
         Event event = new Event(TYPE, List.of(TAG), DATA, UUID.randomUUID(), null);
 
         assertEquals(Map.of(), event.metadata());
     }
 
     @Test
-    void constructor_shouldDefensivelyCopyMetadata() {
+    @DisplayName("Constructor should defensively copy metadata")
+    void constructorShouldDefensivelyCopyMetadata() {
         var mutableMetadata = new LinkedHashMap<String, String>();
         mutableMetadata.put("k", "v");
 
         Event event = new Event(TYPE, List.of(TAG), DATA, UUID.randomUUID(), mutableMetadata);
         mutableMetadata.put("added-later", "should-not-appear");
 
-        assertEquals(Map.of("k", "v"), event.metadata());
+        Map<String, String> metadata = event.metadata();
+        assertEquals(Map.of("k", "v"), metadata);
         assertThrows(UnsupportedOperationException.class,
-                () -> event.metadata().put("x", "y"));
+                () -> metadata.put("x", "y"));
     }
 
     @Test
-    void withMetadata_shouldAddEntryAndPreserveExisting() {
+    @DisplayName("withMetadata() should add entry and preserve existing")
+    void withMetadataShouldAddEntryAndPreserveExisting() {
         Event event = Event.of(TYPE, List.of(TAG), DATA)
                 .withMetadata("first", "1")
                 .withMetadata("second", "2");
@@ -61,7 +69,8 @@ class EventTest {
     }
 
     @Test
-    void withMetadata_shouldReplaceEntryWithSameKey() {
+    @DisplayName("withMetadata() should replace entry with same key")
+    void withMetadataShouldReplaceEntryWithSameKey() {
         Event event = Event.of(TYPE, List.of(TAG), DATA)
                 .withMetadata("key", "old")
                 .withMetadata("key", "new");
@@ -70,7 +79,8 @@ class EventTest {
     }
 
     @Test
-    void withMetadata_shouldPreserveMetadataAcrossWithId() {
+    @DisplayName("withMetadata() should preserve metadata across withId()")
+    void withMetadataShouldPreserveMetadataAcrossWithId() {
         UUID newId = UUID.randomUUID();
         Event event = Event.of(TYPE, List.of(TAG), DATA)
                 .withMetadata("key", "value")
@@ -81,7 +91,8 @@ class EventTest {
     }
 
     @Test
-    void withMetadata_shouldThrowException_forNullKeyOrValue() {
+    @DisplayName("withMetadata() should throw exception for null key or value")
+    void withMetadataShouldThrowExceptionForNullKeyOrValue() {
         Event event = Event.of(TYPE, List.of(TAG), DATA);
 
         assertThrows(IllegalArgumentException.class, () -> event.withMetadata(null, "v"));
@@ -89,53 +100,61 @@ class EventTest {
     }
 
     @Test
-    void constructor_shouldDefensivelyCopyTags() {
+    @DisplayName("Constructor should defensively copy tags")
+    void constructorShouldDefensivelyCopyTags() {
         List<String> mutableTags = List.of("a");
 
-        Event event = new Event(TYPE, mutableTags, DATA, UUID.randomUUID());
+        List<String> tags = new Event(TYPE, mutableTags, DATA, UUID.randomUUID()).tags();
 
         assertThrows(UnsupportedOperationException.class,
-                () -> event.tags().add("b"));
+                () -> tags.add("b"));
     }
 
     @Test
-    void constructor_shouldThrowException_whenTypeIsNull() {
+    @DisplayName("Constructor should throw exception when type is null")
+    void constructorShouldThrowExceptionWhenTypeIsNull() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Event(null, List.of("a"), DATA, UUID.randomUUID()));
+                () -> new Event(null, TAGS, DATA, EVENT_ID));
     }
 
     @Test
-    void constructor_shouldThrowException_whenTypeIsBlank() {
+    @DisplayName("Constructor should throw exception when type is blank")
+    void constructorShouldThrowExceptionWhenTypeIsBlank() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Event("   ", List.of("a"), DATA, UUID.randomUUID()));
+                () -> new Event("   ", TAGS, DATA, EVENT_ID));
     }
 
     @Test
-    void constructor_shouldThrowException_whenTagsIsNull() {
+    @DisplayName("Constructor should throw exception when tags is null")
+    void constructorShouldThrowExceptionWhenTagsIsNull() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Event(TYPE, null, DATA, UUID.randomUUID()));
+                () -> new Event(TYPE, null, DATA, EVENT_ID));
     }
 
     @Test
-    void constructor_shouldThrowException_whenTagsIsEmpty() {
+    @DisplayName("Constructor should throw exception when tags is empty")
+    void constructorShouldThrowExceptionWhenTagsIsEmpty() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Event(TYPE, List.of(), DATA, UUID.randomUUID()));
+                () -> new Event(TYPE, List.of(), DATA, EVENT_ID));
     }
 
     @Test
-    void constructor_shouldThrowException_whenDataIsNull() {
+    @DisplayName("Constructor should throw exception when data is null")
+    void constructorShouldThrowExceptionWhenDataIsNull() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Event(TYPE, List.of("a"), null, UUID.randomUUID()));
+                () -> new Event(TYPE, TAGS, null, EVENT_ID));
     }
 
     @Test
-    void constructor_shouldThrowException_whenIdIsNull() {
+    @DisplayName("Constructor should throw exception when ID is null")
+    void constructorShouldThrowExceptionWhenIdIsNull() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Event(TYPE, List.of("a"), DATA, null));
+                () -> new Event(TYPE, TAGS, DATA, null));
     }
 
     @Test
-    void of_shouldCreateEventWithGeneratedId_andMultipleTags() {
+    @DisplayName("of() should create event with generated ID and multiple tags")
+    void ofShouldCreateEventWithGeneratedIdAndMultipleTags() {
         Event event = Event.of(TYPE, List.of("a", "b"), DATA);
 
         assertEquals(TYPE, event.type());
@@ -145,7 +164,8 @@ class EventTest {
     }
 
     @Test
-    void of_shouldCreateEventWithGeneratedId_andSingleTag() {
+    @DisplayName("of() should create event with generated ID and single tag")
+    void ofShouldCreateEventWithGeneratedIdAndSingleTag() {
         Event event = Event.of(TYPE, TAG, DATA);
 
         assertEquals(TYPE, event.type());
@@ -155,7 +175,8 @@ class EventTest {
     }
 
     @Test
-    void withIdFactory_shouldUseProvidedId() {
+    @DisplayName("The static withId() factory should use provided ID")
+    void withIdFactoryShouldUseProvidedId() {
         UUID id = UUID.randomUUID();
 
         Event event = Event.withId(TYPE, List.of("a"), DATA, id);
@@ -164,7 +185,8 @@ class EventTest {
     }
 
     @Test
-    void withIdInstanceMethod_shouldReturnNewEventWithUpdatedId() {
+    @DisplayName("withId(UUID) should return new event with updated ID")
+    void withIdInstanceMethodShouldReturnNewEventWithUpdatedId() {
         Event original = Event.of(TYPE, TAG, DATA);
         UUID newId = UUID.randomUUID();
 
@@ -178,13 +200,15 @@ class EventTest {
     }
 
     @Nested
+    @DisplayName("Builder")
     class BuilderTest {
 
         private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
         private static final byte[] PAYLOAD = "payload".getBytes(StandardCharsets.UTF_8);
 
         @Test
-        void build_shouldEqualEventCreatedViaConstructor() {
+        @DisplayName("build() should equal event created via constructor")
+        void buildShouldEqualEventCreatedViaConstructor() {
             Event built = Event.builder()
                     .type("order-created")
                     .tags("order-123", "customer-7")
@@ -205,7 +229,8 @@ class EventTest {
         }
 
         @Test
-        void build_shouldDefaultToRandomIdAndEmptyMetadata() {
+        @DisplayName("build() should default to random ID and empty metadata")
+        void buildShouldDefaultToRandomIdAndEmptyMetadata() {
             Event.Builder builder = Event.builder().type("t").tag("x").data(PAYLOAD);
 
             Event first = builder.build();
@@ -217,7 +242,8 @@ class EventTest {
         }
 
         @Test
-        void tags_shouldAccumulateAcrossCalls() {
+        @DisplayName("tags() should accumulate across calls")
+        void tagsShouldAccumulateAcrossCalls() {
             Event event = Event.builder()
                     .type("t")
                     .tag("a")
@@ -230,7 +256,8 @@ class EventTest {
         }
 
         @Test
-        void metadata_shouldAccumulateInInsertionOrderAndReplaceDuplicateKeys() {
+        @DisplayName("metadata() should accumulate in insertion order and replace duplicate keys")
+        void metadataShouldAccumulateInInsertionOrderAndReplaceDuplicateKeys() {
             Map<String, String> more = new LinkedHashMap<>();
             more.put("b", "2");
             more.put("a", "replaced");
@@ -249,32 +276,35 @@ class EventTest {
         }
 
         @Test
-        void dataString_shouldEncodeAsUtf8() {
+        @DisplayName("data(String) should encode as UTF-8")
+        void dataStringShouldEncodeAsUtf8() {
             Event event = Event.builder().type("t").tag("x").data("héllo ✓").build();
 
             assertArrayEquals("héllo ✓".getBytes(StandardCharsets.UTF_8), event.data());
         }
 
         @Test
-        void build_shouldApplyConstructorValidation() {
-            var missingType = assertThrows(IllegalArgumentException.class,
-                    () -> Event.builder().tag("x").data(PAYLOAD).build());
+        @DisplayName("build() should apply constructor validation")
+        void buildShouldApplyConstructorValidation() {
+            Event.Builder withoutType = Event.builder().tag("x").data(PAYLOAD);
+            var missingType = assertThrows(IllegalArgumentException.class, withoutType::build);
             assertEquals("type must not be null or blank", missingType.getMessage());
 
-            var missingTags = assertThrows(IllegalArgumentException.class,
-                    () -> Event.builder().type("t").data(PAYLOAD).build());
+            Event.Builder withoutTags = Event.builder().type("t").data(PAYLOAD);
+            var missingTags = assertThrows(IllegalArgumentException.class, withoutTags::build);
             assertEquals("tags must not be null or empty", missingTags.getMessage());
 
-            var missingData = assertThrows(IllegalArgumentException.class,
-                    () -> Event.builder().type("t").tag("x").build());
+            Event.Builder withoutData = Event.builder().type("t").tag("x");
+            var missingData = assertThrows(IllegalArgumentException.class, withoutData::build);
             assertEquals("data must not be null", missingData.getMessage());
 
-            assertThrows(IllegalArgumentException.class,
-                    () -> Event.builder().type("t").tag("x").data((String) null).build());
+            Event.Builder withNullStringData = Event.builder().type("t").tag("x").data((String) null);
+            assertThrows(IllegalArgumentException.class, withNullStringData::build);
         }
 
         @Test
-        void addingNullValues_shouldThrow() {
+        @DisplayName("Adding null values should throw")
+        void addingNullValuesShouldThrow() {
             Event.Builder builder = Event.builder();
 
             assertThrows(IllegalArgumentException.class, () -> builder.tag(null));
@@ -287,7 +317,8 @@ class EventTest {
         }
 
         @Test
-        void modifyingBuilderAfterBuild_shouldNotAffectBuiltEvent() {
+        @DisplayName("Modifying the builder after build() should not affect built event")
+        void modifyingBuilderAfterBuildShouldNotAffectBuiltEvent() {
             Event.Builder builder = Event.builder().type("t").tag("a").data(PAYLOAD).metadata("k", "v");
             Event event = builder.build();
 

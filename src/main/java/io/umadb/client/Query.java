@@ -74,12 +74,9 @@ public record Query(List<QueryItem> items) {
         if (item == null) {
             throw new IllegalArgumentException("item must not be null");
         }
-        return new Query(
-                new java.util.ArrayList<>() {{
-                    addAll(items);
-                    add(item);
-                }}
-        );
+        List<QueryItem> combined = new ArrayList<>(items);
+        combined.add(item);
+        return new Query(combined);
     }
 
     /**

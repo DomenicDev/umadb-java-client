@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -32,6 +33,7 @@ class UmaDbAsyncSecureClientTest {
             .withApiKey(TEST_API_KEY);
 
     @Test
+    @DisplayName("Secure connection with properly configured client")
     void testSecureConnectionWithProperlyConfiguredClient() throws Exception {
         var client = UmaDbClient.builder()
                 .withHost(SECURED_UMA_DB_CONTAINER.getHost())
@@ -49,6 +51,7 @@ class UmaDbAsyncSecureClientTest {
     }
 
     @Test
+    @DisplayName("Connect with an insecure client")
     void testConnectWithAnInsecureClient() {
         var client = UmaDbClient.builder()
                 .withHost(SECURED_UMA_DB_CONTAINER.getHost())
@@ -57,9 +60,10 @@ class UmaDbAsyncSecureClientTest {
 
         client.connect();
 
+        var appended = client.handle(getSampleAppendRequest());
         var thrown = assertThrows(
                 ExecutionException.class,
-                () -> client.handle(getSampleAppendRequest()).get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                () -> appended.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         );
         assertInstanceOf(UmaDbException.class, thrown.getCause());
 
@@ -67,6 +71,7 @@ class UmaDbAsyncSecureClientTest {
     }
 
     @Test
+    @DisplayName("Connect with secure client but no API key")
     void testConnectWithSecureClientButNoApiKey() {
         var client = UmaDbClient.builder()
                 .withHost(SECURED_UMA_DB_CONTAINER.getHost())
@@ -76,9 +81,10 @@ class UmaDbAsyncSecureClientTest {
 
         client.connect();
 
+        var appended = client.handle(getSampleAppendRequest());
         var thrown = assertThrows(
                 ExecutionException.class,
-                () -> client.handle(getSampleAppendRequest()).get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                () -> appended.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         );
         assertInstanceOf(UmaDbException.AuthenticationException.class, thrown.getCause());
 
@@ -86,6 +92,7 @@ class UmaDbAsyncSecureClientTest {
     }
 
     @Test
+    @DisplayName("API key without TLS is rejected at build time")
     void testApiKeyWithoutTlsIsRejectedAtBuildTime() {
         assertThrows(
                 IllegalArgumentException.class,

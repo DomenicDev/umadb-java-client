@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,8 @@ class QueryTest {
     );
 
     @Test
-    void constructor_shouldAllowEmptyList() {
+    @DisplayName("Constructor should allow empty list")
+    void constructorShouldAllowEmptyList() {
         Query query = new Query(List.of());
 
         assertNotNull(query.items());
@@ -28,7 +30,8 @@ class QueryTest {
     }
 
     @Test
-    void constructor_shouldThrowException_whenItemsIsNull() {
+    @DisplayName("Constructor should throw exception when items is null")
+    void constructorShouldThrowExceptionWhenItemsIsNull() {
         IllegalArgumentException exception =
                 assertThrows(IllegalArgumentException.class,
                         () -> new Query(null));
@@ -37,15 +40,17 @@ class QueryTest {
     }
 
     @Test
-    void itemsList_shouldBeUnmodifiable() {
-        Query query = new Query(List.of(ITEM1));
+    @DisplayName("The items list should be unmodifiable")
+    void itemsListShouldBeUnmodifiable() {
+        List<QueryItem> items = new Query(List.of(ITEM1)).items();
 
         assertThrows(UnsupportedOperationException.class,
-                () -> query.items().add(ITEM2));
+                () -> items.add(ITEM2));
     }
 
     @Test
-    void empty_shouldCreateEmptyQuery() {
+    @DisplayName("empty() should create empty query")
+    void emptyShouldCreateEmptyQuery() {
         Query query = Query.empty();
 
         assertNotNull(query.items());
@@ -53,27 +58,31 @@ class QueryTest {
     }
 
     @Test
-    void ofSingleItem_shouldCreateQueryWithOneItem() {
+    @DisplayName("of(QueryItem) should create query with one item")
+    void ofSingleItemShouldCreateQueryWithOneItem() {
         Query query = Query.of(ITEM1);
 
         assertEquals(List.of(ITEM1), query.items());
     }
 
     @Test
-    void ofSingleItem_shouldThrowException_whenItemIsNull() {
+    @DisplayName("of(QueryItem) should throw exception when item is null")
+    void ofSingleItemShouldThrowExceptionWhenItemIsNull() {
         assertThrows(IllegalArgumentException.class,
                 () -> Query.of((QueryItem) null));
     }
 
     @Test
-    void ofList_shouldCreateQueryWithItems() {
+    @DisplayName("of(List) should create query with items")
+    void ofListShouldCreateQueryWithItems() {
         Query query = Query.of(List.of(ITEM1, ITEM2));
 
         assertEquals(List.of(ITEM1, ITEM2), query.items());
     }
 
     @Test
-    void and_shouldReturnNewQueryWithAppendedItem() {
+    @DisplayName("and() should return new query with appended item")
+    void andShouldReturnNewQueryWithAppendedItem() {
         Query original = Query.of(ITEM1);
 
         Query updated = original.and(ITEM2);
@@ -84,7 +93,8 @@ class QueryTest {
     }
 
     @Test
-    void and_shouldThrowException_whenItemIsNull() {
+    @DisplayName("and() should throw exception when item is null")
+    void andShouldThrowExceptionWhenItemIsNull() {
         Query query = Query.empty();
 
         assertThrows(IllegalArgumentException.class,
@@ -92,18 +102,21 @@ class QueryTest {
     }
 
     @Nested
+    @DisplayName("Builder")
     class BuilderTest {
 
         private static final QueryItem CREATED = QueryItem.of(List.of("order-created"), List.of("order-123"));
         private static final QueryItem CANCELLED = QueryItem.of(List.of("order-cancelled"), List.of("order-123"));
 
         @Test
-        void emptyBuilder_shouldEqualEmptyQuery() {
+        @DisplayName("An empty builder should equal empty query")
+        void emptyBuilderShouldEqualEmptyQuery() {
             assertEquals(Query.empty(), Query.builder().build());
         }
 
         @Test
-        void item_shouldAccumulateItemsInOrder() {
+        @DisplayName("item(QueryItem) should accumulate items in order")
+        void itemShouldAccumulateItemsInOrder() {
             Query query = Query.builder()
                     .item(CREATED)
                     .items(CANCELLED, QueryItem.matchAll())
@@ -114,7 +127,8 @@ class QueryTest {
         }
 
         @Test
-        void itemConsumer_shouldBuildEquivalentItem() {
+        @DisplayName("item(Consumer) should build equivalent item")
+        void itemConsumerShouldBuildEquivalentItem() {
             Query viaConsumer = Query.builder()
                     .item(i -> i.type("order-created").tag("order-123"))
                     .item(i -> i.type("order-cancelled").tag("order-123"))
@@ -124,7 +138,8 @@ class QueryTest {
         }
 
         @Test
-        void addingNullValues_shouldThrow() {
+        @DisplayName("Adding null values should throw")
+        void addingNullValuesShouldThrow() {
             Query.Builder builder = Query.builder();
 
             assertThrows(IllegalArgumentException.class, () -> builder.item((QueryItem) null));
@@ -135,7 +150,8 @@ class QueryTest {
         }
 
         @Test
-        void modifyingBuilderAfterBuild_shouldNotAffectBuiltQuery() {
+        @DisplayName("Modifying the builder after build() should not affect built query")
+        void modifyingBuilderAfterBuildShouldNotAffectBuiltQuery() {
             Query.Builder builder = Query.builder().item(CREATED);
             Query query = builder.build();
 

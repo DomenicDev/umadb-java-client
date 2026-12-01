@@ -70,6 +70,7 @@ class UmaDbClientTest {
     // ----------------------
 
     @Test
+    @DisplayName("Simple append and head position")
     @Order(1)
     void testSimpleAppendAndHeadPosition() {
         Event event = Event.of("test-type", List.of("tag1"), "Hello123".getBytes(UTF_8));
@@ -83,6 +84,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Conditional append conflict raises IntegrityException")
     @Order(2)
     void testConditionalAppendIntegrityException() {
         QueryItem queryItem = createQueryItem(List.of("example"), List.of("tag1", "tag2"));
@@ -112,6 +114,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Idempotent append returns same position")
     @Order(3)
     void testIdempotentAppendReturnsSamePosition() {
         QueryItem queryItem = createQueryItem(List.of("example"), List.of("tag1", "tag2"));
@@ -138,6 +141,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Head position advances after an append")
     @Order(4)
     void testGetHeadPositionUpdatesAfterAppend() {
         long initialHead = client.getHeadPosition();
@@ -151,6 +155,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Read events")
     @Order(5)
     void testReadEvents() {
         ReadRequest readRequest = new ReadRequest(null, 0L, null, null, null);
@@ -172,6 +177,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Subscribe receives events appended after subscription")
     @Order(6)
     void testSubscribeReceivesEventsAppendedAfterSubscription() throws Exception {
         // Start subscription from current head (no historical events)
@@ -222,6 +228,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Event metadata round trips")
     @Order(7)
     void testEventMetadataRoundTrips() {
         Event event = Event.of("metadata-test", List.of("meta"), "payload".getBytes(UTF_8))
@@ -253,6 +260,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("TrackingInfo is checkpointed on append")
     @Order(8)
     void testTrackingInfoIsCheckpointedOnAppend() {
         String source = "projection-" + UUID.randomUUID();
@@ -274,6 +282,7 @@ class UmaDbClientTest {
 
 
     @Test
+    @DisplayName("getServerInfo() reports the server and protocol versions")
     @Order(9)
     void testGetServerInfo() {
         ServerInfo info = client.getServerInfo();
@@ -283,6 +292,7 @@ class UmaDbClientTest {
     }
 
     @Test
+    @DisplayName("Reading with after is exclusive in both directions")
     @Order(10)
     void testReadAfterIsExclusiveInBothDirections() {
         String tag = "read-after-" + UUID.randomUUID();

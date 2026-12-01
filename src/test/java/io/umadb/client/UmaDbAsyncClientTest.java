@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,7 +59,8 @@ class UmaDbAsyncClientTest {
         return Event.of(type, tags, payload.getBytes(UTF_8));
     }
 
-    private <T> T await(java.util.concurrent.CompletableFuture<T> future) throws Exception {
+    private <T> T await(java.util.concurrent.CompletableFuture<T> future)
+            throws InterruptedException, ExecutionException, TimeoutException {
         return future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
@@ -67,6 +69,7 @@ class UmaDbAsyncClientTest {
     // ----------------------
 
     @Test
+    @DisplayName("Append position matches the new head position")
     @Order(1)
     void testAppendAndHeadPosition() throws Exception {
         Event event = createEvent("async-test", List.of("tag1"), "Hello async");
@@ -80,6 +83,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Conditional append failure is wrapped in ExecutionException")
     @Order(2)
     void testConditionalAppendFailureIsWrappedInExecutionException() throws Exception {
         Query query = Query.of(QueryItem.of(List.of("async-conditional"), List.of("tagA")));
@@ -104,6 +108,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("getTrackingInfo() is empty for an unknown source")
     @Order(3)
     void testGetTrackingInfoForUnknownSourceIsEmpty() throws Exception {
         Optional<Long> position = await(client.getTrackingInfo("unknown-" + UUID.randomUUID()));
@@ -112,6 +117,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("TrackingInfo round trips")
     @Order(4)
     void testTrackingInfoRoundTrips() throws Exception {
         String source = "async-projection-" + UUID.randomUUID();
@@ -126,6 +132,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Call after shutdown fails without hanging")
     @Order(5)
     void testCallAfterShutdownFailsWithoutHanging() {
         client.shutdown();
@@ -139,6 +146,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Blank source throws synchronously")
     @Order(6)
     void testBlankSourceThrowsSynchronously() {
         assertThrows(IllegalArgumentException.class, () -> client.getTrackingInfo("  "),
@@ -146,6 +154,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Null observer throws synchronously")
     @Order(7)
     void testNullObserverThrowsSynchronously() {
         var request = SubscribeRequest.all();
@@ -153,6 +162,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Read stream completes")
     @Order(8)
     void testReadStreamCompletes() throws Exception {
         await(client.handle(AppendRequest.of(
@@ -169,6 +179,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Subscribe receives events appended after subscription")
     @Order(9)
     void testSubscribeReceivesEventsAppendedAfterSubscription() throws Exception {
         long startPosition = await(client.getHeadPosition());
@@ -188,6 +199,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Cancel stops delivery")
     @Order(10)
     void testCancelStopsDelivery() throws Exception {
         long startPosition = await(client.getHeadPosition());
@@ -216,6 +228,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Explicit demand delivers only what was requested")
     @Order(11)
     void testExplicitDemandDeliversOnlyWhatWasRequested() throws Exception {
         // Guarantee several batches are available by using a batch size of one
@@ -248,6 +261,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Observer exception surfaces as an UmaDB error")
     @Order(12)
     void testObserverExceptionSurfacesAsUmaDbError() throws Exception {
         long startPosition = await(client.getHeadPosition());
@@ -285,6 +299,7 @@ class UmaDbAsyncClientTest {
     }
 
     @Test
+    @DisplayName("Shutdown with open subscription returns promptly")
     @Order(13)
     void testShutdownWithOpenSubscriptionReturnsPromptly() throws Exception {
         long startPosition = await(client.getHeadPosition());
@@ -363,8 +378,11 @@ class UmaDbAsyncClientTest {
         int totalEvents() {
             synchronized (values) {
                 return values.stream()
-                        .mapToInt(v -> v instanceof ReadResponse r ? r.events().size()
-                                : v instanceof SubscribeResponse s ? s.events().size() : 0)
+                        .mapToInt(v -> switch (v) {
+                            case ReadResponse r -> r.events().size();
+                            case SubscribeResponse s -> s.events().size();
+                            default -> 0;
+                        })
                         .sum();
             }
         }
@@ -372,6 +390,7 @@ class UmaDbAsyncClientTest {
 
 
     @Test
+    @DisplayName("getServerInfo() reports the server and protocol versions")
     @Order(14)
     void testGetServerInfo() throws Exception {
         ServerInfo info = await(client.getServerInfo());

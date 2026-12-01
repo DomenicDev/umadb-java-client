@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class QueryItemTest {
 
     @Test
-    void constructor_shouldAllowEmptyLists() {
+    @DisplayName("Constructor should allow empty lists")
+    void constructorShouldAllowEmptyLists() {
         QueryItem item = new QueryItem(List.of(), List.of());
 
         assertTrue(item.types().isEmpty());
@@ -18,7 +20,8 @@ class QueryItemTest {
     }
 
     @Test
-    void constructor_shouldThrowException_whenTypesIsNull() {
+    @DisplayName("Constructor should throw exception when types is null")
+    void constructorShouldThrowExceptionWhenTypesIsNull() {
         IllegalArgumentException exception =
                 assertThrows(IllegalArgumentException.class,
                         () -> new QueryItem(null, List.of()));
@@ -27,7 +30,8 @@ class QueryItemTest {
     }
 
     @Test
-    void constructor_shouldThrowException_whenTagsIsNull() {
+    @DisplayName("Constructor should throw exception when tags is null")
+    void constructorShouldThrowExceptionWhenTagsIsNull() {
         IllegalArgumentException exception =
                 assertThrows(IllegalArgumentException.class,
                         () -> new QueryItem(List.of(), null));
@@ -36,18 +40,23 @@ class QueryItemTest {
     }
 
     @Test
-    void lists_shouldBeUnmodifiable() {
+    @DisplayName("The types and tags lists should be unmodifiable")
+    void listsShouldBeUnmodifiable() {
         QueryItem item = new QueryItem(List.of("type1"), List.of("tag1"));
 
-        assertThrows(UnsupportedOperationException.class,
-                () -> item.types().add("type2"));
+        List<String> types = item.types();
+        List<String> tags = item.tags();
 
         assertThrows(UnsupportedOperationException.class,
-                () -> item.tags().add("tag2"));
+                () -> types.add("type2"));
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> tags.add("tag2"));
     }
 
     @Test
-    void matchAll_shouldCreateItemWithNoConstraints() {
+    @DisplayName("matchAll() should create item with no constraints")
+    void matchAllShouldCreateItemWithNoConstraints() {
         QueryItem item = QueryItem.matchAll();
 
         assertTrue(item.types().isEmpty());
@@ -55,7 +64,8 @@ class QueryItemTest {
     }
 
     @Test
-    void ofTypes_shouldCreateItemWithTypesOnly() {
+    @DisplayName("ofTypes() should create item with types only")
+    void ofTypesShouldCreateItemWithTypesOnly() {
         QueryItem item = QueryItem.ofTypes(List.of("a", "b"));
 
         assertEquals(List.of("a", "b"), item.types());
@@ -63,7 +73,8 @@ class QueryItemTest {
     }
 
     @Test
-    void ofTags_shouldCreateItemWithTagsOnly() {
+    @DisplayName("ofTags() should create item with tags only")
+    void ofTagsShouldCreateItemWithTagsOnly() {
         QueryItem item = QueryItem.ofTags(List.of("x", "y"));
 
         assertTrue(item.types().isEmpty());
@@ -71,7 +82,8 @@ class QueryItemTest {
     }
 
     @Test
-    void of_shouldCreateItemWithTypesAndTags() {
+    @DisplayName("of() should create item with types and tags")
+    void ofShouldCreateItemWithTypesAndTags() {
         QueryItem item =
                 QueryItem.of(List.of("type"), List.of("tag"));
 
@@ -80,15 +92,18 @@ class QueryItemTest {
     }
 
     @Nested
+    @DisplayName("Builder")
     class BuilderTest {
 
         @Test
-        void emptyBuilder_shouldEqualMatchAll() {
+        @DisplayName("An empty builder should equal matchAll()")
+        void emptyBuilderShouldEqualMatchAll() {
             assertEquals(QueryItem.matchAll(), QueryItem.builder().build());
         }
 
         @Test
-        void build_shouldEqualItemCreatedViaFactory() {
+        @DisplayName("build() should equal item created via factory")
+        void buildShouldEqualItemCreatedViaFactory() {
             QueryItem built = QueryItem.builder()
                     .type("order-created")
                     .types("order-updated", "order-cancelled")
@@ -107,7 +122,8 @@ class QueryItemTest {
         }
 
         @Test
-        void addingNullValues_shouldThrow() {
+        @DisplayName("Adding null values should throw")
+        void addingNullValuesShouldThrow() {
             QueryItem.Builder builder = QueryItem.builder();
 
             assertThrows(IllegalArgumentException.class, () -> builder.type(null));
@@ -119,7 +135,8 @@ class QueryItemTest {
         }
 
         @Test
-        void modifyingBuilderAfterBuild_shouldNotAffectBuiltItem() {
+        @DisplayName("Modifying the builder after build() should not affect built item")
+        void modifyingBuilderAfterBuildShouldNotAffectBuiltItem() {
             QueryItem.Builder builder = QueryItem.builder().type("a").tag("x");
             QueryItem item = builder.build();
 

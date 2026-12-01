@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,8 @@ class AppendRequestTest {
             AppendCondition.failIfExists(new Query(List.of(new QueryItem(List.of("type1"), List.of("tag1")))));
 
     @Test
-    void constructor_shouldCreateRequest_whenArgumentsAreValid() {
+    @DisplayName("Constructor should create request when arguments are valid")
+    void constructorShouldCreateRequestWhenArgumentsAreValid() {
         List<Event> events = List.of(EVENT);
 
         AppendRequest request = new AppendRequest(events, CONDITION);
@@ -33,7 +35,8 @@ class AppendRequestTest {
     }
 
     @Test
-    void constructor_shouldAllowNullCondition() {
+    @DisplayName("Constructor should allow null condition")
+    void constructorShouldAllowNullCondition() {
         List<Event> events = List.of(EVENT);
 
         AppendRequest request = new AppendRequest(events, null);
@@ -43,7 +46,8 @@ class AppendRequestTest {
     }
 
     @Test
-    void constructor_shouldThrowException_whenEventsIsNull() {
+    @DisplayName("Constructor should throw exception when events is null")
+    void constructorShouldThrowExceptionWhenEventsIsNull() {
         IllegalArgumentException exception =
                 assertThrows(IllegalArgumentException.class,
                         () -> new AppendRequest(null, null));
@@ -52,7 +56,8 @@ class AppendRequestTest {
     }
 
     @Test
-    void constructor_shouldThrowException_whenEventsIsEmpty() {
+    @DisplayName("Constructor should throw exception when events is empty")
+    void constructorShouldThrowExceptionWhenEventsIsEmpty() {
         IllegalArgumentException exception =
                 assertThrows(IllegalArgumentException.class,
                         () -> new AppendRequest(List.of(), null));
@@ -61,16 +66,18 @@ class AppendRequestTest {
     }
 
     @Test
-    void eventsList_shouldBeUnmodifiable() {
+    @DisplayName("The events list should be unmodifiable")
+    void eventsListShouldBeUnmodifiable() {
         List<Event> mutableEvents = List.of(EVENT);
-        AppendRequest request = new AppendRequest(mutableEvents, null);
+        List<Event> events = new AppendRequest(mutableEvents, null).events();
 
         assertThrows(UnsupportedOperationException.class,
-                () -> request.events().add(EVENT));
+                () -> events.add(EVENT));
     }
 
     @Test
-    void of_shouldCreateRequestWithoutCondition() {
+    @DisplayName("of() should create request without condition")
+    void ofShouldCreateRequestWithoutCondition() {
         List<Event> events = List.of(EVENT);
 
         AppendRequest request = AppendRequest.of(events);
@@ -80,7 +87,8 @@ class AppendRequestTest {
     }
 
     @Test
-    void of_shouldCreateRequestWithCondition() {
+    @DisplayName("of() should create request with condition")
+    void ofShouldCreateRequestWithCondition() {
         List<Event> events = List.of(EVENT);
 
         AppendRequest request = AppendRequest.of(events, CONDITION);
@@ -90,7 +98,8 @@ class AppendRequestTest {
     }
 
     @Test
-    void withCondition_shouldReturnNewInstanceWithCondition() {
+    @DisplayName("withCondition() should return new instance with condition")
+    void withConditionShouldReturnNewInstanceWithCondition() {
         List<Event> events = List.of(EVENT);
         AppendRequest original = AppendRequest.of(events);
 
@@ -103,6 +112,7 @@ class AppendRequestTest {
     }
 
     @Nested
+    @DisplayName("Builder")
     class BuilderTest {
 
         private static final Event FIRST = Event.of("first", "tag", "1".getBytes(UTF_8));
@@ -112,7 +122,8 @@ class AppendRequestTest {
                 AppendCondition.failIfExists(Query.of(QueryItem.ofTags(List.of("tag"))));
 
         @Test
-        void build_shouldEqualRequestCreatedViaConstructor() {
+        @DisplayName("build() should equal request created via constructor")
+        void buildShouldEqualRequestCreatedViaConstructor() {
             AppendRequest built = AppendRequest.builder()
                     .event(FIRST)
                     .condition(CONDITION_FOR_BUILDER)
@@ -126,7 +137,8 @@ class AppendRequestTest {
         }
 
         @Test
-        void build_shouldDefaultToNoConditionAndNoTrackingInfo() {
+        @DisplayName("build() should default to no condition and no TrackingInfo")
+        void buildShouldDefaultToNoConditionAndNoTrackingInfo() {
             AppendRequest built = AppendRequest.builder().event(FIRST).build();
 
             assertEquals(AppendRequest.of(List.of(FIRST)), built);
@@ -135,7 +147,8 @@ class AppendRequestTest {
         }
 
         @Test
-        void events_shouldAccumulateInOrder() {
+        @DisplayName("events() should accumulate in order")
+        void eventsShouldAccumulateInOrder() {
             AppendRequest built = AppendRequest.builder()
                     .event(FIRST)
                     .events(SECOND)
@@ -146,7 +159,8 @@ class AppendRequestTest {
         }
 
         @Test
-        void trackingInfoShorthand_shouldEqualTrackingInfoOf() {
+        @DisplayName("trackingInfo(source, position) should equal TrackingInfo.of()")
+        void trackingInfoShorthandShouldEqualTrackingInfoOf() {
             AppendRequest built = AppendRequest.builder()
                     .event(FIRST)
                     .trackingInfo("projection", 7L)
@@ -156,14 +170,16 @@ class AppendRequestTest {
         }
 
         @Test
-        void build_withoutEvents_shouldThrow() {
-            var ex = assertThrows(IllegalArgumentException.class,
-                    () -> AppendRequest.builder().condition(CONDITION_FOR_BUILDER).build());
+        @DisplayName("build() without events should throw")
+        void buildWithoutEventsShouldThrow() {
+            AppendRequest.Builder withoutEvents = AppendRequest.builder().condition(CONDITION_FOR_BUILDER);
+            var ex = assertThrows(IllegalArgumentException.class, withoutEvents::build);
             assertEquals("events must not be null or empty", ex.getMessage());
         }
 
         @Test
-        void addingNullValues_shouldThrow() {
+        @DisplayName("Adding null values should throw")
+        void addingNullValuesShouldThrow() {
             AppendRequest.Builder builder = AppendRequest.builder();
 
             assertThrows(IllegalArgumentException.class, () -> builder.event(null));
@@ -173,7 +189,8 @@ class AppendRequestTest {
         }
 
         @Test
-        void modifyingBuilderAfterBuild_shouldNotAffectBuiltRequest() {
+        @DisplayName("Modifying the builder after build() should not affect built request")
+        void modifyingBuilderAfterBuildShouldNotAffectBuiltRequest() {
             AppendRequest.Builder builder = AppendRequest.builder().event(FIRST);
             AppendRequest request = builder.build();
 

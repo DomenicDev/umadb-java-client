@@ -14,8 +14,8 @@ public final class ApiKeyInterceptor implements ClientInterceptor {
     }
 
     @Override
-    public <ReqT, RespT> ClientCall<ReqT, RespT> interceptCall(
-            MethodDescriptor<ReqT, RespT> method,
+    public <Q, R> ClientCall<Q, R> interceptCall(
+            MethodDescriptor<Q, R> method,
             CallOptions callOptions,
             Channel next
     ) {
@@ -23,7 +23,7 @@ public final class ApiKeyInterceptor implements ClientInterceptor {
                 next.newCall(method, callOptions)
         ) {
             @Override
-            public void start(Listener<RespT> responseListener, Metadata headers) {
+            public void start(Listener<R> responseListener, Metadata headers) {
                 headers.put(AUTH_HEADER, "Bearer " + apiKey);
                 super.start(responseListener, headers);
             }

@@ -2,6 +2,7 @@ package io.umadb.client.grpc;
 
 import io.umadb.client.ReadRequest;
 import io.umadb.client.ServerInfo;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import umadb.v1.Umadb;
 
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class UmaDbUtilsTest {
 
     @Test
+    @DisplayName("ReadRequest after is sent as the after field")
     void readRequestAfterIsSentAsAfter() {
         var proto = UmaDbUtils.toUmadbReadRequest(ReadRequest.builder().after(42L).build());
 
@@ -22,6 +24,7 @@ class UmaDbUtilsTest {
     }
 
     @Test
+    @DisplayName("Deprecated ReadRequest start is still sent as the start field")
     @SuppressWarnings("deprecation")
     void readRequestStartIsStillSentAsStart() {
         var proto = UmaDbUtils.toUmadbReadRequest(ReadRequest.all().withStart(7L));
@@ -32,6 +35,7 @@ class UmaDbUtilsTest {
     }
 
     @Test
+    @DisplayName("ReadRequest without a position sends neither start nor after")
     void readRequestWithoutPositionSendsNeither() {
         var proto = UmaDbUtils.toUmadbReadRequest(ReadRequest.all());
 
@@ -40,6 +44,7 @@ class UmaDbUtilsTest {
     }
 
     @Test
+    @DisplayName("ServerInfoResponse is mapped to ServerInfo")
     void serverInfoResponseIsMapped() {
         var response = Umadb.ServerInfoResponse.newBuilder()
                 .setVersion("0.8.1")

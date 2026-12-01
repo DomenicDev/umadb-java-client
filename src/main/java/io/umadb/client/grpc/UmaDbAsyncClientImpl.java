@@ -35,8 +35,6 @@ public final class UmaDbAsyncClientImpl implements UmaDbAsyncClient {
      */
     private final Set<ServerStreamAdapter<?, ?, ?>> liveStreams = ConcurrentHashMap.newKeySet();
 
-    private DCBGrpc.DCBStub asyncStub;
-
     /**
      * Creates a new asynchronous client implementation.
      *
@@ -67,7 +65,16 @@ public final class UmaDbAsyncClientImpl implements UmaDbAsyncClient {
             return;
         }
         connection.connect();
-        this.asyncStub = DCBGrpc.newStub(connection.channel());
+    }
+
+    /**
+     * Creates a stub on the current channel.
+     * <p>
+     * Stubs are lightweight wrappers around the channel, so one is created per call rather
+     * than cached in a field that would have to be safely published across threads.
+     */
+    private DCBGrpc.DCBStub newStub() {
+        return DCBGrpc.newStub(connection.channel());
     }
 
     @Override
@@ -126,11 +133,12 @@ public final class UmaDbAsyncClientImpl implements UmaDbAsyncClient {
             return CompletableFuture.failedFuture(unusable);
         }
 
+        var stub = newStub();
         var callContext = Context.current().withCancellation();
         var future = new UmaDbFuture<T>(callContext);
 
         // Binds the call to the cancellable context, so cancelling the future reaches the wire.
-        callContext.run(() -> invoker.accept(asyncStub, new StreamObserver<G>() {
+        callContext.run(() -> invoker.accept(stub, new StreamObserver<G>() {
 
             @Override
             public void onNext(G value) {
@@ -208,10 +216,10 @@ public final class UmaDbAsyncClientImpl implements UmaDbAsyncClient {
      * @param mapper   maps each protobuf response onto the domain type
      * @param invoker  invokes the RPC on the stub with the given adapter as observer
      */
-    private <Req, Res, T> UmaDbStream startStream(
+    private <Q, R, T> UmaDbStream startStream(
             UmaDbStreamObserver<T> observer,
-            Function<Res, T> mapper,
-            BiConsumer<DCBGrpc.DCBStub, ServerStreamAdapter<Req, Res, T>> invoker
+            Function<R, T> mapper,
+            BiConsumer<DCBGrpc.DCBStub, ServerStreamAdapter<Q, R, T>> invoker
     ) {
         var unusable = notUsableReason();
         if (unusable != null) {
@@ -220,11 +228,12 @@ public final class UmaDbAsyncClientImpl implements UmaDbAsyncClient {
         }
 
         var callContext = Context.current().withCancellation();
-        var adapter = new ServerStreamAdapter<Req, Res, T>(observer, mapper, callContext, liveStreams);
+        var adapter = new ServerStreamAdapter<Q, R, T>(observer, mapper, callContext, liveStreams);
         liveStreams.add(adapter);
 
         // Binds the call to the cancellable context, so cancelling reaches the wire.
-        callContext.run(() -> invoker.accept(asyncStub, adapter));
+        var stub = newStub();
+        callContext.run(() -> invoker.accept(stub, adapter));
 
         return adapter;
     }

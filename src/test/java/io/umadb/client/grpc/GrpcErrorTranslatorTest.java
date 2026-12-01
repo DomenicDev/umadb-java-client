@@ -5,6 +5,7 @@ import io.grpc.Status;
 import io.grpc.StatusException;
 import io.grpc.StatusRuntimeException;
 import io.umadb.client.UmaDbException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import umadb.v1.Umadb;
 
@@ -43,6 +44,7 @@ class GrpcErrorTranslatorTest {
     // ----------------------
 
     @Test
+    @DisplayName("Details trailer maps every error type")
     void detailsTrailerMapsEveryErrorType() {
         assertInstanceOf(UmaDbException.IoException.class,
                 GrpcErrorTranslator.translate(statusWithDetails(Umadb.ErrorResponse.ErrorType.IO, "io")));
@@ -65,6 +67,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Cancelled status without details is not attributed to the server")
     void cancelledStatusWithoutDetailsIsNotAttributedToTheServer() {
         // The client's own cancellations also surface as CANCELLED, so only the structured
         // error type may produce a CancelledByServerException
@@ -74,6 +77,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Cancelled status with server details is attributed to the server")
     void cancelledStatusWithServerDetailsIsAttributedToTheServer() {
         var e = new StatusRuntimeException(
                 Status.CANCELLED,
@@ -87,6 +91,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Details trailer preserves the server message")
     void detailsTrailerPreservesTheServerMessage() {
         var translated = GrpcErrorTranslator.translate(
                 statusWithDetails(Umadb.ErrorResponse.ErrorType.INTEGRITY, "condition failed")
@@ -96,6 +101,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Details trailer wins over the status code")
     void detailsTrailerWinsOverTheStatusCode() {
         // Status says UNAUTHENTICATED, details say INTEGRITY: the details are authoritative
         var e = new StatusRuntimeException(
@@ -111,6 +117,7 @@ class GrpcErrorTranslatorTest {
     // ----------------------
 
     @Test
+    @DisplayName("Status code is used when no trailers are present")
     void statusCodeIsUsedWhenNoTrailersArePresent() {
         assertInstanceOf(UmaDbException.AuthenticationException.class,
                 GrpcErrorTranslator.translate(new StatusRuntimeException(Status.UNAUTHENTICATED)));
@@ -125,6 +132,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Unmapped status code falls back to the base exception")
     void unmappedStatusCodeFallsBackToTheBaseException() {
         var translated = GrpcErrorTranslator.translate(new StatusRuntimeException(Status.UNAVAILABLE));
 
@@ -133,6 +141,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Malformed details trailer falls back to the status code")
     void malformedDetailsTrailerFallsBackToTheStatusCode() {
         var trailers = new Metadata();
         trailers.put(DETAILS, new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF});
@@ -145,6 +154,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Empty trailers fall back to the status code")
     void emptyTrailersFallBackToTheStatusCode() {
         var translated = GrpcErrorTranslator.translate(
                 new StatusRuntimeException(Status.INTERNAL, new Metadata())
@@ -158,6 +168,7 @@ class GrpcErrorTranslatorTest {
     // ----------------------
 
     @Test
+    @DisplayName("Throwable overload passes UmaDbExceptions through")
     void throwableOverloadPassesUmaDbExceptionsThrough() {
         var original = new UmaDbException.IntegrityException("already translated");
 
@@ -165,6 +176,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Throwable overload handles StatusRuntimeException")
     void throwableOverloadHandlesStatusRuntimeException() {
         Throwable t = statusWithDetails(Umadb.ErrorResponse.ErrorType.CORRUPTION, "corrupt");
 
@@ -172,6 +184,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Throwable overload handles StatusException")
     void throwableOverloadHandlesStatusException() {
         Throwable t = new StatusException(Status.UNAUTHENTICATED);
 
@@ -179,6 +192,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Throwable overload reads details from StatusException")
     void throwableOverloadReadsDetailsFromStatusException() {
         Throwable t = new StatusException(
                 Status.UNKNOWN,
@@ -192,6 +206,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Throwable overload wraps arbitrary failures")
     void throwableOverloadWrapsArbitraryFailures() {
         // This is the path taken when a consumer's own onNext throws
         var translated = GrpcErrorTranslator.translate(new IllegalStateException("boom"));
@@ -202,6 +217,7 @@ class GrpcErrorTranslatorTest {
     }
 
     @Test
+    @DisplayName("Throwable overload handles null")
     void throwableOverloadHandlesNull() {
         var translated = GrpcErrorTranslator.translate((Throwable) null);
 
