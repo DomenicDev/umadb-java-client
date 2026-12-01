@@ -158,7 +158,7 @@ class UmaDbClientTest {
     @DisplayName("Read events")
     @Order(5)
     void testReadEvents() {
-        ReadRequest readRequest = new ReadRequest(null, 0L, null, null, null);
+        ReadRequest readRequest = ReadRequest.all();
         var iterator = client.handle(readRequest);
 
         assertNotNull(iterator, "Iterator should not be null");
@@ -237,13 +237,12 @@ class UmaDbClientTest {
 
         long position = client.handle(new AppendRequest(List.of(event), null)).position();
 
-        ReadRequest readRequest = new ReadRequest(
-                createQuery(createQueryItem(List.of("metadata-test"), List.of("meta"))),
-                position,
-                null,
-                1,
-                null
-        );
+        // after is exclusive, so position - 1 reads the event at position itself
+        ReadRequest readRequest = ReadRequest.builder()
+                .query(createQuery(createQueryItem(List.of("metadata-test"), List.of("meta"))))
+                .after(position - 1)
+                .limit(1)
+                .build();
 
         var iterator = client.handle(readRequest);
         assertTrue(iterator.hasNext(), "Expected the appended event to be readable");

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SuppressWarnings("deprecation") // deliberately covers the deprecated start position too
 class ReadRequestTest {
 
     private static final Query QUERY = Query.empty();
@@ -17,11 +16,10 @@ class ReadRequestTest {
         ReadRequest request = ReadRequest.all();
 
         assertNull(request.query());
-        assertNull(request.start());
-        assertNull(request.after());
         assertFalse(request.backwards());
         assertNull(request.limit());
         assertNull(request.batchSize());
+        assertNull(request.after());
     }
 
     @Test
@@ -30,19 +28,10 @@ class ReadRequestTest {
         ReadRequest request = ReadRequest.of(QUERY);
 
         assertEquals(QUERY, request.query());
-        assertNull(request.start());
-        assertNull(request.after());
         assertFalse(request.backwards());
         assertNull(request.limit());
         assertNull(request.batchSize());
-    }
-
-    @Test
-    @DisplayName("withStart() should return request with updated start")
-    void withStartShouldReturnRequestWithUpdatedStart() {
-        ReadRequest request = ReadRequest.all().withStart(100L);
-
-        assertEquals(100L, request.start());
+        assertNull(request.after());
     }
 
     @Test
@@ -51,56 +40,6 @@ class ReadRequestTest {
         ReadRequest request = ReadRequest.all().withAfter(100L);
 
         assertEquals(100L, request.after());
-        assertNull(request.start());
-    }
-
-    @Test
-    @DisplayName("withAfter() and withStart() should replace each other")
-    void withAfterAndWithStartShouldReplaceEachOther() {
-        ReadRequest afterThenStart = ReadRequest.all().withAfter(5L).withStart(7L);
-        ReadRequest startThenAfter = ReadRequest.all().withStart(7L).withAfter(5L);
-
-        assertEquals(7L, afterThenStart.start());
-        assertNull(afterThenStart.after());
-        assertEquals(5L, startThenAfter.after());
-        assertNull(startThenAfter.start());
-    }
-
-    @Test
-    @DisplayName("The other with-methods should preserve after")
-    void otherWithersShouldPreserveAfter() {
-        ReadRequest request = ReadRequest.all()
-                .withAfter(5L)
-                .withDirection(true)
-                .withLimit(3)
-                .withBatchSize(2);
-
-        assertEquals(new ReadRequest(null, null, true, 3, 2, 5L), request);
-    }
-
-    @Test
-    @DisplayName("The five-argument constructor should leave after unset")
-    void fiveArgumentConstructorShouldLeaveAfterUnset() {
-        assertEquals(
-                new ReadRequest(QUERY, 1L, false, 10, 5, null),
-                new ReadRequest(QUERY, 1L, false, 10, 5)
-        );
-    }
-
-    @Test
-    @DisplayName("Constructor should throw exception for negative after")
-    void constructorShouldThrowExceptionForNegativeAfter() {
-        var ex = assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, null, null, null, null, -1L));
-        assertEquals("after must be >= 0", ex.getMessage());
-    }
-
-    @Test
-    @DisplayName("Constructor should throw exception when start and after are both set")
-    void constructorShouldThrowExceptionWhenStartAndAfterAreBothSet() {
-        var ex = assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, 1L, null, null, null, 2L));
-        assertEquals("start and after must not both be set", ex.getMessage());
     }
 
     @Test
@@ -128,28 +67,47 @@ class ReadRequestTest {
     }
 
     @Test
-    @DisplayName("Constructor should throw exception for negative start")
-    void constructorShouldThrowExceptionForNegativeStart() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, -1L, null, null, null));
+    @DisplayName("The with-methods should preserve the other fields")
+    void withersShouldPreserveOtherFields() {
+        ReadRequest request = ReadRequest.of(QUERY)
+                .withAfter(5L)
+                .withDirection(true)
+                .withLimit(3)
+                .withBatchSize(2);
+
+        assertEquals(new ReadRequest(QUERY, true, 3, 2, 5L), request);
     }
 
     @Test
     @DisplayName("Constructor should throw exception for zero or negative limit")
     void constructorShouldThrowExceptionForZeroOrNegativeLimit() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, null, null, 0, null));
+                () -> new ReadRequest(QUERY, null, 0, null, null));
         assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, null, null, -1, null));
+                () -> new ReadRequest(QUERY, null, -1, null, null));
     }
 
     @Test
     @DisplayName("Constructor should throw exception for zero or negative batch size")
     void constructorShouldThrowExceptionForZeroOrNegativeBatchSize() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, null, null, null, 0));
+                () -> new ReadRequest(QUERY, null, null, 0, null));
         assertThrows(IllegalArgumentException.class,
-                () -> new ReadRequest(QUERY, null, null, null, -5));
+                () -> new ReadRequest(QUERY, null, null, -5, null));
+    }
+
+    @Test
+    @DisplayName("Constructor should throw exception for negative after")
+    void constructorShouldThrowExceptionForNegativeAfter() {
+        var ex = assertThrows(IllegalArgumentException.class,
+                () -> new ReadRequest(QUERY, null, null, null, -1L));
+        assertEquals("after must be >= 0", ex.getMessage());
+    }
+
+    @Test
+    @DisplayName("Constructor should accept after zero")
+    void constructorShouldAcceptAfterZero() {
+        assertEquals(0L, new ReadRequest(QUERY, null, null, null, 0L).after());
     }
 
     @Nested
@@ -176,27 +134,7 @@ class ReadRequestTest {
                     .batchSize(3)
                     .build();
 
-            assertEquals(new ReadRequest(QUERY, null, true, 10, 3, 5L), built);
-        }
-
-        @Test
-        @DisplayName("build() with deprecated start should equal request created via constructor")
-        void buildWithDeprecatedStartShouldEqualRequestCreatedViaConstructor() {
-            ReadRequest built = ReadRequest.builder().query(QUERY).start(5L).build();
-
-            assertEquals(new ReadRequest(QUERY, 5L, false, null, null), built);
-        }
-
-        @Test
-        @DisplayName("after() and start() should replace each other")
-        void afterAndStartShouldReplaceEachOther() {
-            ReadRequest afterWins = ReadRequest.builder().start(7L).after(5L).build();
-            ReadRequest startWins = ReadRequest.builder().after(5L).start(7L).build();
-
-            assertEquals(5L, afterWins.after());
-            assertNull(afterWins.start());
-            assertEquals(7L, startWins.start());
-            assertNull(startWins.after());
+            assertEquals(new ReadRequest(QUERY, true, 10, 3, 5L), built);
         }
 
         @Test
@@ -211,12 +149,10 @@ class ReadRequestTest {
         @Test
         @DisplayName("build() should apply constructor validation")
         void buildShouldApplyConstructorValidation() {
-            ReadRequest.Builder negativeStart = ReadRequest.builder().start(-1L);
             ReadRequest.Builder negativeAfter = ReadRequest.builder().after(-1L);
             ReadRequest.Builder zeroLimit = ReadRequest.builder().limit(0);
             ReadRequest.Builder zeroBatchSize = ReadRequest.builder().batchSize(0);
 
-            assertThrows(IllegalArgumentException.class, negativeStart::build);
             assertThrows(IllegalArgumentException.class, negativeAfter::build);
             assertThrows(IllegalArgumentException.class, zeroLimit::build);
             assertThrows(IllegalArgumentException.class, zeroBatchSize::build);

@@ -156,8 +156,8 @@ ReadRequest nextPage = ReadRequest.builder()
         .build();
 ```
 
-`after` replaces the inclusive `start`, which is deprecated (see
-[Migrating from 0.7](#migrating-from-07)).
+To read from the beginning, leave `after` unset. `after` replaces the inclusive `start`
+of earlier versions (see [Migrating from 0.7](#migrating-from-07)).
 
 ### Using TLS and API Key 
 
@@ -449,11 +449,11 @@ the one set on the `ReadRequest` or `SubscribeRequest`.
 
 ## Migrating from 0.7
 
-This release targets the UmaDB 0.8.1 proto. Existing code keeps compiling and keeps
-working against the same servers as before.
+This release targets the UmaDB 0.8.1 proto and contains breaking changes.
 
-**`ReadRequest.start` is deprecated in favour of `after`.** The two differ by one, because
-`start` is inclusive and `after` is exclusive in the direction of the read:
+**`ReadRequest.start` has been replaced by `after`.** `start(n)` and `withStart(n)` are
+gone. Use `after(...)` / `withAfter(...)` instead, and mind the off-by-one: `start` was
+inclusive, while `after` is exclusive in the direction of the read:
 
 ```java
 // Before: read from position 42 onwards (inclusive)
@@ -463,11 +463,12 @@ ReadRequest request = ReadRequest.all().withStart(42);
 ReadRequest request = ReadRequest.builder().after(41).build();
 ```
 
-`start` is still sent to the server when you use it. The two cannot be combined:
-`new ReadRequest(...)` rejects a request with both set. `withStart`/`withAfter` and the
-builder's `start`/`after` replace each other, so whichever you set last wins.
-`ReadRequest` gained an `after` component; the previous five-argument constructor still
-works and leaves `after` unset.
+A read from position 0 (`start(0)`) becomes a read with no position at all.
+
+`ReadRequest`'s canonical constructor changed from
+`(query, start, backwards, limit, batchSize)` to `(query, backwards, limit, batchSize, after)`.
+The new order is deliberate: code passing a `start` to the old constructor no longer
+compiles, so it can't silently shift by one. Prefer `ReadRequest.builder()`.
 
 **`getServerInfo()` is new** on both `UmaDbClient` and `UmaDbAsyncClient`. If you
 implement either interface yourself, for example as a test double, you need to add it.

@@ -24,19 +24,8 @@ class UmaDbUtilsTest {
     }
 
     @Test
-    @DisplayName("Deprecated ReadRequest start is still sent as the start field")
-    @SuppressWarnings("deprecation")
-    void readRequestStartIsStillSentAsStart() {
-        var proto = UmaDbUtils.toUmadbReadRequest(ReadRequest.all().withStart(7L));
-
-        assertTrue(proto.hasStart());
-        assertEquals(7L, proto.getStart());
-        assertFalse(proto.hasAfter());
-    }
-
-    @Test
-    @DisplayName("ReadRequest without a position sends neither start nor after")
-    void readRequestWithoutPositionSendsNeither() {
+    @DisplayName("ReadRequest without a position sends no position")
+    void readRequestWithoutPositionSendsNoPosition() {
         var proto = UmaDbUtils.toUmadbReadRequest(ReadRequest.all());
 
         assertFalse(proto.hasStart());
