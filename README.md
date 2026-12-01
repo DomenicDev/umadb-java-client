@@ -16,7 +16,7 @@ Add the following dependency to either the `build.gradle` or `pom.xml` file in y
 ### Gradle
 
 ```gradle
-implementation("io.github.domenicdev:umadb-java-client:0.7")
+implementation("io.github.domenicdev:umadb-java-client:0.8")
 ```
 
 ### Apache Maven
@@ -25,7 +25,7 @@ implementation("io.github.domenicdev:umadb-java-client:0.7")
 <dependency>
     <groupId>io.github.domenicdev</groupId>
     <artifactId>umadb-java-client</artifactId>
-    <version>0.7</version>
+    <version>0.8</version>
 </dependency>
 ```
 
