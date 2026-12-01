@@ -32,9 +32,7 @@ implementation("io.github.domenicdev:umadb-java-client:0.7")
 ```java
 import io.umadb.client.*;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
-import java.util.List;
 
 public final class UmaDbExample {
 
@@ -53,16 +51,15 @@ public final class UmaDbExample {
             // -----------------------------------------------------------------
             // 2. Append an event
             // -----------------------------------------------------------------
-            Event event = Event.of(
-                    "user-created",
-                    List.of("users", "important"),
-                    "Hello UmaDB!".getBytes(StandardCharsets.UTF_8)
-            );
+            Event event = Event.builder()
+                    .type("user-created")
+                    .tags("users", "important")
+                    .data("Hello UmaDB!")      // UTF-8 encoded; use data(byte[]) for binary payloads
+                    .build();
 
-            AppendRequest appendRequest = new AppendRequest(
-                    List.of(event),
-                    null // no append condition
-            );
+            AppendRequest appendRequest = AppendRequest.builder()
+                    .event(event)
+                    .build();
 
             AppendResponse appendResponse = client.handle(appendRequest);
             System.out.println("Event appended at position: " + appendResponse.position());
@@ -70,13 +67,10 @@ public final class UmaDbExample {
             // -----------------------------------------------------------------
             // 3. Read events
             // -----------------------------------------------------------------
-            ReadRequest readRequest = new ReadRequest(
-                    null,   // no query (read all events)
-                    0L,     // start from the beginning
-                    false,  // forwards
-                    10,     // limit
-                    null    // default batch size
-            );
+            ReadRequest readRequest = ReadRequest.builder()
+                    .start(0)                  // from the beginning; no query reads all events
+                    .limit(10)
+                    .build();
 
             Iterator<ReadResponse> readIterator = client.handle(readRequest);
 
@@ -97,9 +91,9 @@ public final class UmaDbExample {
             // -----------------------------------------------------------------
             long startPosition = client.getHeadPosition();
 
-            SubscribeRequest subscribeRequest = SubscribeRequest
-                    .all()               // no query filter
-                    .after(startPosition); // resume from current head
+            SubscribeRequest subscribeRequest = SubscribeRequest.builder()
+                    .after(startPosition)      // only events appended from now on
+                    .build();
 
             Iterator<SubscribeResponse> subscription = client.subscribe(subscribeRequest);
 
@@ -124,6 +118,25 @@ public final class UmaDbExample {
         }
     }
 }
+```
+
+### Building requests
+
+Every input type (`Event`, `QueryItem`, `Query`, `AppendCondition`, `AppendRequest`,
+`TrackingInfo`, `ReadRequest`, and `SubscribeRequest`) offers a fluent builder via its
+static `builder()` method:
+
+```java
+Query query = Query.builder()
+        .item(i -> i.type("order-created").tag("order-123"))
+        .item(i -> i.type("order-cancelled").tag("order-123"))
+        .build();
+
+ReadRequest request = ReadRequest.builder()
+        .query(query)
+        .backwards()
+        .limit(1)
+        .build();
 ```
 
 ### Using TLS and API Key 
@@ -174,29 +187,23 @@ UmaDbClient client = UmaDbClient.builder()
 ### Conditional append (optimistic concurrency)
 
 ```java
-QueryItem boundary = QueryItem.of(
-        List.of("order-created"),
-        List.of("order-123")
-);
-
-Query query = Query.of(boundary);
+Query boundary = Query.builder()
+        .item(i -> i.type("order-created").tag("order-123"))
+        .build();
 
 long lastKnownPosition = client.getHeadPosition();
 
-AppendCondition condition = AppendCondition
-        .failIfExists(query)
-        .after(lastKnownPosition);
-
-AppendRequest request = new AppendRequest(
-        List.of(
-                Event.of(
-                        "order-created",
-                        List.of("order-123"),
-                        "Order created".getBytes(StandardCharsets.UTF_8)
-                )
-        ),
-        condition
-);
+AppendRequest request = AppendRequest.builder()
+        .event(Event.builder()
+                .type("order-created")
+                .tag("order-123")
+                .data("Order created")
+                .build())
+        .condition(AppendCondition.builder()
+                .failIfEventsMatch(boundary)
+                .after(lastKnownPosition)
+                .build())
+        .build();
 
 client.handle(request);
 ```
@@ -213,15 +220,15 @@ Events can carry metadata — contextual key/value pairs such as correlation IDs
 agents that are not part of the payload itself:
 
 ```java
-Event event = Event.of(
-                "order-created",
-                List.of("order-123"),
-                "Order created".getBytes(StandardCharsets.UTF_8)
-        )
-        .withMetadata("correlation-id", "b7f1c3e4")
-        .withMetadata("user-agent", "checkout-service/2.1");
+Event event = Event.builder()
+        .type("order-created")
+        .tag("order-123")
+        .data("Order created")
+        .metadata("correlation-id", "b7f1c3e4")
+        .metadata("user-agent", "checkout-service/2.1")
+        .build();
 
-client.handle(AppendRequest.of(List.of(event)));
+client.handle(AppendRequest.builder().event(event).build());
 ```
 
 Metadata is returned with every event that is read or streamed back:
@@ -239,9 +246,10 @@ append. The cursor advances atomically with the append, so the checkpoint can ne
 drift from the events it describes:
 
 ```java
-AppendRequest request = AppendRequest
-        .of(List.of(event))
-        .withTrackingInfo(TrackingInfo.of("order-projection", lastProcessedPosition));
+AppendRequest request = AppendRequest.builder()
+        .event(event)
+        .trackingInfo("order-projection", lastProcessedPosition)
+        .build();
 
 client.handle(request);
 ```
@@ -252,8 +260,11 @@ where it left off:
 ```java
 long resumeFrom = client.getTrackingInfo("order-projection").orElse(0L);
 
-Iterator<SubscribeResponse> subscription =
-        client.subscribe(SubscribeRequest.all().after(resumeFrom));
+Iterator<SubscribeResponse> subscription = client.subscribe(
+        SubscribeRequest.builder()
+                .after(resumeFrom)
+                .build()
+);
 ```
 
 `getTrackingInfo` returns `Optional.empty()` for a source that has never been
@@ -279,7 +290,7 @@ Unary operations return a `CompletableFuture`:
 
 ```java
 CompletableFuture<AppendResponse> appended = client.handle(
-        AppendRequest.of(List.of(event))
+        AppendRequest.builder().event(event).build()
 );
 
 appended.thenAccept(response ->
@@ -295,7 +306,9 @@ Reads and subscriptions deliver their batches to a `UmaDbStreamObserver` and han
 
 ```java
 UmaDbStream subscription = client.subscribe(
-        SubscribeRequest.all().after(client.getHeadPosition().join()),
+        SubscribeRequest.builder()
+                .after(client.getHeadPosition().join())
+                .build(),
         new UmaDbStreamObserver<SubscribeResponse>() {
 
             @Override

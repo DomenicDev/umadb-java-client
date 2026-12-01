@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -53,5 +54,33 @@ class SubscribeRequestTest {
                 () -> new SubscribeRequest(QUERY, null, 0));
         assertThrows(IllegalArgumentException.class,
                 () -> new SubscribeRequest(QUERY, null, -5));
+    }
+
+    @Nested
+    class BuilderTest {
+
+        @Test
+        void emptyBuilder_shouldEqualAll() {
+            assertEquals(SubscribeRequest.all(), SubscribeRequest.builder().build());
+        }
+
+        @Test
+        void build_shouldEqualRequestCreatedViaFactories() {
+            SubscribeRequest built = SubscribeRequest.builder()
+                    .query(QUERY)
+                    .after(5L)
+                    .batchSize(10)
+                    .build();
+
+            assertEquals(SubscribeRequest.of(QUERY).after(5L).withBatchSize(10), built);
+        }
+
+        @Test
+        void build_shouldApplyConstructorValidation() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> SubscribeRequest.builder().after(-1L).build());
+            assertThrows(IllegalArgumentException.class,
+                    () -> SubscribeRequest.builder().batchSize(0).build());
+        }
     }
 }

@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -78,4 +79,54 @@ class QueryItemTest {
         assertEquals(List.of("tag"), item.tags());
     }
 
+    @Nested
+    class BuilderTest {
+
+        @Test
+        void emptyBuilder_shouldEqualMatchAll() {
+            assertEquals(QueryItem.matchAll(), QueryItem.builder().build());
+        }
+
+        @Test
+        void build_shouldEqualItemCreatedViaFactory() {
+            QueryItem built = QueryItem.builder()
+                    .type("order-created")
+                    .types("order-updated", "order-cancelled")
+                    .types(List.of("order-shipped"))
+                    .tag("order-123")
+                    .tags("tenant-1")
+                    .tags(List.of("region-eu"))
+                    .build();
+
+            QueryItem expected = QueryItem.of(
+                    List.of("order-created", "order-updated", "order-cancelled", "order-shipped"),
+                    List.of("order-123", "tenant-1", "region-eu")
+            );
+
+            assertEquals(expected, built);
+        }
+
+        @Test
+        void addingNullValues_shouldThrow() {
+            QueryItem.Builder builder = QueryItem.builder();
+
+            assertThrows(IllegalArgumentException.class, () -> builder.type(null));
+            assertThrows(IllegalArgumentException.class, () -> builder.types((String[]) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.types("a", null));
+            assertThrows(IllegalArgumentException.class, () -> builder.tag(null));
+            assertThrows(IllegalArgumentException.class, () -> builder.tags((List<String>) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.tags("a", null));
+        }
+
+        @Test
+        void modifyingBuilderAfterBuild_shouldNotAffectBuiltItem() {
+            QueryItem.Builder builder = QueryItem.builder().type("a").tag("x");
+            QueryItem item = builder.build();
+
+            builder.type("b").tag("y");
+
+            assertEquals(List.of("a"), item.types());
+            assertEquals(List.of("x"), item.tags());
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -90,4 +91,57 @@ class QueryTest {
                 () -> query.and(null));
     }
 
+    @Nested
+    class BuilderTest {
+
+        private static final QueryItem CREATED = QueryItem.of(List.of("order-created"), List.of("order-123"));
+        private static final QueryItem CANCELLED = QueryItem.of(List.of("order-cancelled"), List.of("order-123"));
+
+        @Test
+        void emptyBuilder_shouldEqualEmptyQuery() {
+            assertEquals(Query.empty(), Query.builder().build());
+        }
+
+        @Test
+        void item_shouldAccumulateItemsInOrder() {
+            Query query = Query.builder()
+                    .item(CREATED)
+                    .items(CANCELLED, QueryItem.matchAll())
+                    .items(List.of(CREATED))
+                    .build();
+
+            assertEquals(List.of(CREATED, CANCELLED, QueryItem.matchAll(), CREATED), query.items());
+        }
+
+        @Test
+        void itemConsumer_shouldBuildEquivalentItem() {
+            Query viaConsumer = Query.builder()
+                    .item(i -> i.type("order-created").tag("order-123"))
+                    .item(i -> i.type("order-cancelled").tag("order-123"))
+                    .build();
+
+            assertEquals(Query.of(List.of(CREATED, CANCELLED)), viaConsumer);
+        }
+
+        @Test
+        void addingNullValues_shouldThrow() {
+            Query.Builder builder = Query.builder();
+
+            assertThrows(IllegalArgumentException.class, () -> builder.item((QueryItem) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.item((java.util.function.Consumer<QueryItem.Builder>) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.items((QueryItem[]) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.items((List<QueryItem>) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.items(CREATED, null));
+        }
+
+        @Test
+        void modifyingBuilderAfterBuild_shouldNotAffectBuiltQuery() {
+            Query.Builder builder = Query.builder().item(CREATED);
+            Query query = builder.build();
+
+            builder.item(CANCELLED);
+
+            assertEquals(List.of(CREATED), query.items());
+        }
+    }
 }

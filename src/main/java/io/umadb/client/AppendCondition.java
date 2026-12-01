@@ -72,4 +72,68 @@ public record AppendCondition(
         return new AppendCondition(this.failIfEventsMatch, after);
     }
 
+    /**
+     * Returns a new builder for constructing an {@code AppendCondition} fluently.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * AppendCondition condition = AppendCondition.builder()
+     *         .failIfEventsMatch(query)
+     *         .after(lastKnownPosition)
+     *         .build();
+     * }</pre>
+     *
+     * @return a new, empty {@link Builder}
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * A mutable builder for {@link AppendCondition}.
+     * <p>
+     * Validation is performed by {@link #build()}, which applies the same rules as
+     * the {@link AppendCondition} constructor. Builders are not thread-safe.
+     */
+    public static final class Builder {
+
+        private Query failIfEventsMatch;
+        private Long after;
+
+        private Builder() {
+        }
+
+        /**
+         * Sets the query defining events that must not already exist for the
+         * append to succeed. Required.
+         *
+         * @param failIfEventsMatch the conflict query
+         * @return this builder
+         */
+        public Builder failIfEventsMatch(Query failIfEventsMatch) {
+            this.failIfEventsMatch = failIfEventsMatch;
+            return this;
+        }
+
+        /**
+         * Restricts the condition to events occurring strictly after the given position.
+         *
+         * @param after the lower bound position
+         * @return this builder
+         */
+        public Builder after(long after) {
+            this.after = after;
+            return this;
+        }
+
+        /**
+         * Builds the {@link AppendCondition}.
+         *
+         * @return a new {@code AppendCondition}
+         * @throws IllegalArgumentException if no query was set or {@code after} is negative
+         */
+        public AppendCondition build() {
+            return new AppendCondition(failIfEventsMatch, after);
+        }
+    }
 }

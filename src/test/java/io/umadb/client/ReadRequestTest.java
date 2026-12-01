@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -80,4 +81,46 @@ class ReadRequestTest {
                 () -> new ReadRequest(QUERY, null, null, null, -5));
     }
 
+    @Nested
+    class BuilderTest {
+
+        @Test
+        void emptyBuilder_shouldEqualAll() {
+            ReadRequest built = ReadRequest.builder().build();
+
+            assertEquals(ReadRequest.all(), built);
+            assertFalse(built.backwards());
+        }
+
+        @Test
+        void build_shouldEqualRequestCreatedViaConstructor() {
+            ReadRequest built = ReadRequest.builder()
+                    .query(QUERY)
+                    .start(5L)
+                    .backwards()
+                    .limit(10)
+                    .batchSize(3)
+                    .build();
+
+            assertEquals(new ReadRequest(QUERY, 5L, true, 10, 3), built);
+        }
+
+        @Test
+        void direction_shouldFollowLastCall() {
+            assertTrue(ReadRequest.builder().backwards().build().backwards());
+            assertFalse(ReadRequest.builder().backwards().forwards().build().backwards());
+            assertTrue(ReadRequest.builder().backwards(true).build().backwards());
+            assertFalse(ReadRequest.builder().backwards(false).build().backwards());
+        }
+
+        @Test
+        void build_shouldApplyConstructorValidation() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> ReadRequest.builder().start(-1L).build());
+            assertThrows(IllegalArgumentException.class,
+                    () -> ReadRequest.builder().limit(0).build());
+            assertThrows(IllegalArgumentException.class,
+                    () -> ReadRequest.builder().batchSize(0).build());
+        }
+    }
 }

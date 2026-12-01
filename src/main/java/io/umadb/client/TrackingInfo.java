@@ -52,4 +52,71 @@ public record TrackingInfo(
     public TrackingInfo at(long position) {
         return new TrackingInfo(this.source, position);
     }
+
+    /**
+     * Returns a new builder for constructing a {@code TrackingInfo} fluently.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * TrackingInfo tracking = TrackingInfo.builder()
+     *         .source("order-projection")
+     *         .position(lastProcessedPosition)
+     *         .build();
+     * }</pre>
+     *
+     * @return a new, empty {@link Builder}
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * A mutable builder for {@link TrackingInfo}.
+     * <p>
+     * Both {@code source} and {@code position} are required. Builders are not thread-safe.
+     */
+    public static final class Builder {
+
+        private String source;
+        private Long position;
+
+        private Builder() {
+        }
+
+        /**
+         * Sets the identifier of the consumer or projection being tracked. Required.
+         *
+         * @param source the consumer identifier
+         * @return this builder
+         */
+        public Builder source(String source) {
+            this.source = source;
+            return this;
+        }
+
+        /**
+         * Sets the position up to which the source has processed. Required.
+         *
+         * @param position the processed position
+         * @return this builder
+         */
+        public Builder position(long position) {
+            this.position = position;
+            return this;
+        }
+
+        /**
+         * Builds the {@link TrackingInfo}.
+         *
+         * @return a new {@code TrackingInfo}
+         * @throws IllegalArgumentException if {@code position} was never set, or if
+         *                                  validation constraints are violated
+         */
+        public TrackingInfo build() {
+            if (position == null) {
+                throw new IllegalArgumentException("position must be set");
+            }
+            return new TrackingInfo(source, position);
+        }
+    }
 }

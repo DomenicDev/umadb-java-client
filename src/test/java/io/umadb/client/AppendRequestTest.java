@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -99,5 +100,87 @@ class AppendRequestTest {
         assertEquals(events, updated.events());
         assertEquals(CONDITION, updated.condition());
         assertNull(original.condition());
+    }
+
+    @Nested
+    class BuilderTest {
+
+        private static final Event FIRST = Event.of("first", "tag", "1".getBytes(UTF_8));
+        private static final Event SECOND = Event.of("second", "tag", "2".getBytes(UTF_8));
+        private static final Event THIRD = Event.of("third", "tag", "3".getBytes(UTF_8));
+        private static final AppendCondition CONDITION_FOR_BUILDER =
+                AppendCondition.failIfExists(Query.of(QueryItem.ofTags(List.of("tag"))));
+
+        @Test
+        void build_shouldEqualRequestCreatedViaConstructor() {
+            AppendRequest built = AppendRequest.builder()
+                    .event(FIRST)
+                    .condition(CONDITION_FOR_BUILDER)
+                    .trackingInfo(TrackingInfo.of("projection", 7L))
+                    .build();
+
+            AppendRequest expected = new AppendRequest(
+                    List.of(FIRST), CONDITION_FOR_BUILDER, TrackingInfo.of("projection", 7L));
+
+            assertEquals(expected, built);
+        }
+
+        @Test
+        void build_shouldDefaultToNoConditionAndNoTrackingInfo() {
+            AppendRequest built = AppendRequest.builder().event(FIRST).build();
+
+            assertEquals(AppendRequest.of(List.of(FIRST)), built);
+            assertNull(built.condition());
+            assertNull(built.trackingInfo());
+        }
+
+        @Test
+        void events_shouldAccumulateInOrder() {
+            AppendRequest built = AppendRequest.builder()
+                    .event(FIRST)
+                    .events(SECOND)
+                    .events(List.of(THIRD))
+                    .build();
+
+            assertEquals(List.of(FIRST, SECOND, THIRD), built.events());
+        }
+
+        @Test
+        void trackingInfoShorthand_shouldEqualTrackingInfoOf() {
+            AppendRequest built = AppendRequest.builder()
+                    .event(FIRST)
+                    .trackingInfo("projection", 7L)
+                    .build();
+
+            assertEquals(TrackingInfo.of("projection", 7L), built.trackingInfo());
+        }
+
+        @Test
+        void build_withoutEvents_shouldThrow() {
+            var ex = assertThrows(IllegalArgumentException.class,
+                    () -> AppendRequest.builder().condition(CONDITION_FOR_BUILDER).build());
+            assertEquals("events must not be null or empty", ex.getMessage());
+        }
+
+        @Test
+        void addingNullValues_shouldThrow() {
+            AppendRequest.Builder builder = AppendRequest.builder();
+
+            assertThrows(IllegalArgumentException.class, () -> builder.event(null));
+            assertThrows(IllegalArgumentException.class, () -> builder.events((Event[]) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.events((List<Event>) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.events(FIRST, null));
+        }
+
+        @Test
+        void modifyingBuilderAfterBuild_shouldNotAffectBuiltRequest() {
+            AppendRequest.Builder builder = AppendRequest.builder().event(FIRST);
+            AppendRequest request = builder.build();
+
+            builder.event(SECOND).condition(CONDITION_FOR_BUILDER);
+
+            assertEquals(List.of(FIRST), request.events());
+            assertNull(request.condition());
+        }
     }
 }

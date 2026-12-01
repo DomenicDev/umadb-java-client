@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -184,5 +185,172 @@ public record Event(
                 ", id=" + id +
                 ", metadata=" + metadata +
                 '}';
+    }
+
+    /**
+     * Returns a new builder for constructing an {@code Event} fluently.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * Event event = Event.builder()
+     *         .type("order-created")
+     *         .tag("order-123")
+     *         .data("Order created")
+     *         .metadata("correlation-id", "b7f1c3e4")
+     *         .build();
+     * }</pre>
+     *
+     * @return a new, empty {@link Builder}
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * A mutable builder for {@link Event}.
+     * <p>
+     * Tags and metadata accumulate across calls. If no identifier is set, a random
+     * UUID is generated on each call to {@link #build()}. Validation is performed by
+     * {@link #build()}, which applies the same rules as the {@link Event} constructor.
+     * <p>
+     * Builders are not thread-safe, but may be reused: modifying a builder after
+     * {@link #build()} does not affect previously built events.
+     */
+    public static final class Builder {
+
+        private String type;
+        private final List<String> tags = new ArrayList<>();
+        private byte[] data;
+        private UUID id;
+        private final Map<String, String> metadata = new LinkedHashMap<>();
+
+        private Builder() {
+        }
+
+        /**
+         * Sets the event type.
+         *
+         * @param type the domain type or schema identifier of the event
+         * @return this builder
+         */
+        public Builder type(String type) {
+            this.type = type;
+            return this;
+        }
+
+        /**
+         * Adds a single tag.
+         *
+         * @param tag the tag to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code tag} is {@code null}
+         */
+        public Builder tag(String tag) {
+            BuilderSupport.add(this.tags, tag, "tag");
+            return this;
+        }
+
+        /**
+         * Adds the given tags.
+         *
+         * @param tags the tags to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code tags} or any of its elements is {@code null}
+         */
+        public Builder tags(String... tags) {
+            BuilderSupport.addAll(this.tags, tags, "tags");
+            return this;
+        }
+
+        /**
+         * Adds the given tags.
+         *
+         * @param tags the tags to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code tags} or any of its elements is {@code null}
+         */
+        public Builder tags(Collection<String> tags) {
+            BuilderSupport.addAll(this.tags, tags, "tags");
+            return this;
+        }
+
+        /**
+         * Sets the serialized event payload.
+         *
+         * @param data the payload bytes
+         * @return this builder
+         */
+        public Builder data(byte[] data) {
+            this.data = data;
+            return this;
+        }
+
+        /**
+         * Sets the event payload from a string, encoded as UTF-8.
+         *
+         * @param data the payload text
+         * @return this builder
+         */
+        public Builder data(String data) {
+            this.data = data == null ? null : data.getBytes(StandardCharsets.UTF_8);
+            return this;
+        }
+
+        /**
+         * Sets the event identifier.
+         * <p>
+         * If not set, a random UUID is generated when the event is built.
+         *
+         * @param id the event identifier
+         * @return this builder
+         */
+        public Builder id(UUID id) {
+            this.id = id;
+            return this;
+        }
+
+        /**
+         * Adds a single metadata entry, replacing any existing entry with the same key.
+         *
+         * @param key   the metadata key
+         * @param value the metadata value
+         * @return this builder
+         * @throws IllegalArgumentException if {@code key} or {@code value} is {@code null}
+         */
+        public Builder metadata(String key, String value) {
+            if (key == null) {
+                throw new IllegalArgumentException("key must not be null");
+            }
+            if (value == null) {
+                throw new IllegalArgumentException("value must not be null");
+            }
+            this.metadata.put(key, value);
+            return this;
+        }
+
+        /**
+         * Adds all given metadata entries, replacing existing entries with the same keys.
+         *
+         * @param metadata the metadata entries to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code metadata} or any of its keys or values is {@code null}
+         */
+        public Builder metadata(Map<String, String> metadata) {
+            if (metadata == null) {
+                throw new IllegalArgumentException("metadata must not be null");
+            }
+            metadata.forEach(this::metadata);
+            return this;
+        }
+
+        /**
+         * Builds the {@link Event}.
+         *
+         * @return a new {@code Event}
+         * @throws IllegalArgumentException if validation constraints are violated
+         */
+        public Event build() {
+            return new Event(type, tags, data, id != null ? id : UUID.randomUUID(), metadata);
+        }
     }
 }

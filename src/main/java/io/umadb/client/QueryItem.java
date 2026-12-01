@@ -1,5 +1,7 @@
 package io.umadb.client;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -93,5 +95,120 @@ public record QueryItem(
      */
     public static QueryItem of(List<String> types, List<String> tags) {
         return new QueryItem(types, tags);
+    }
+
+    /**
+     * Returns a new builder for constructing a {@code QueryItem} fluently.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * QueryItem item = QueryItem.builder()
+     *         .types("order-created", "order-updated")
+     *         .tag("order-123")
+     *         .build();
+     * }</pre>
+     * A builder with no types and no tags produces an item matching all events.
+     *
+     * @return a new, empty {@link Builder}
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * A mutable builder for {@link QueryItem}.
+     * <p>
+     * Types and tags accumulate across calls. Builders are not thread-safe, but may
+     * be reused: modifying a builder after {@link #build()} does not affect
+     * previously built items.
+     */
+    public static final class Builder {
+
+        private final List<String> types = new ArrayList<>();
+        private final List<String> tags = new ArrayList<>();
+
+        private Builder() {
+        }
+
+        /**
+         * Adds a single event type to match (logical OR across types).
+         *
+         * @param type the event type to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code type} is {@code null}
+         */
+        public Builder type(String type) {
+            BuilderSupport.add(this.types, type, "type");
+            return this;
+        }
+
+        /**
+         * Adds the given event types to match (logical OR across types).
+         *
+         * @param types the event types to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code types} or any of its elements is {@code null}
+         */
+        public Builder types(String... types) {
+            BuilderSupport.addAll(this.types, types, "types");
+            return this;
+        }
+
+        /**
+         * Adds the given event types to match (logical OR across types).
+         *
+         * @param types the event types to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code types} or any of its elements is {@code null}
+         */
+        public Builder types(Collection<String> types) {
+            BuilderSupport.addAll(this.types, types, "types");
+            return this;
+        }
+
+        /**
+         * Adds a single tag that matching events must carry (logical AND across tags).
+         *
+         * @param tag the tag to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code tag} is {@code null}
+         */
+        public Builder tag(String tag) {
+            BuilderSupport.add(this.tags, tag, "tag");
+            return this;
+        }
+
+        /**
+         * Adds tags that matching events must carry (logical AND across tags).
+         *
+         * @param tags the tags to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code tags} or any of its elements is {@code null}
+         */
+        public Builder tags(String... tags) {
+            BuilderSupport.addAll(this.tags, tags, "tags");
+            return this;
+        }
+
+        /**
+         * Adds tags that matching events must carry (logical AND across tags).
+         *
+         * @param tags the tags to add
+         * @return this builder
+         * @throws IllegalArgumentException if {@code tags} or any of its elements is {@code null}
+         */
+        public Builder tags(Collection<String> tags) {
+            BuilderSupport.addAll(this.tags, tags, "tags");
+            return this;
+        }
+
+        /**
+         * Builds the {@link QueryItem}.
+         *
+         * @return a new {@code QueryItem}
+         */
+        public QueryItem build() {
+            return new QueryItem(types, tags);
+        }
     }
 }

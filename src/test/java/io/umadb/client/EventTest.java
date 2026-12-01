@@ -1,7 +1,9 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -175,4 +177,124 @@ class EventTest {
         assertArrayEquals(original.data(), updated.data());
     }
 
+    @Nested
+    class BuilderTest {
+
+        private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        private static final byte[] PAYLOAD = "payload".getBytes(StandardCharsets.UTF_8);
+
+        @Test
+        void build_shouldEqualEventCreatedViaConstructor() {
+            Event built = Event.builder()
+                    .type("order-created")
+                    .tags("order-123", "customer-7")
+                    .data(PAYLOAD)
+                    .id(ID)
+                    .metadata("correlation-id", "abc")
+                    .build();
+
+            Event expected = new Event(
+                    "order-created",
+                    List.of("order-123", "customer-7"),
+                    PAYLOAD,
+                    ID,
+                    Map.of("correlation-id", "abc")
+            );
+
+            assertEquals(expected, built);
+        }
+
+        @Test
+        void build_shouldDefaultToRandomIdAndEmptyMetadata() {
+            Event.Builder builder = Event.builder().type("t").tag("x").data(PAYLOAD);
+
+            Event first = builder.build();
+            Event second = builder.build();
+
+            assertNotNull(first.id());
+            assertNotEquals(first.id(), second.id());
+            assertEquals(Map.of(), first.metadata());
+        }
+
+        @Test
+        void tags_shouldAccumulateAcrossCalls() {
+            Event event = Event.builder()
+                    .type("t")
+                    .tag("a")
+                    .tags("b", "c")
+                    .tags(List.of("d"))
+                    .data(PAYLOAD)
+                    .build();
+
+            assertEquals(List.of("a", "b", "c", "d"), event.tags());
+        }
+
+        @Test
+        void metadata_shouldAccumulateInInsertionOrderAndReplaceDuplicateKeys() {
+            Map<String, String> more = new LinkedHashMap<>();
+            more.put("b", "2");
+            more.put("a", "replaced");
+
+            Event event = Event.builder()
+                    .type("t")
+                    .tag("x")
+                    .data(PAYLOAD)
+                    .metadata("a", "1")
+                    .metadata(more)
+                    .metadata("c", "3")
+                    .build();
+
+            assertEquals(List.of("a", "b", "c"), List.copyOf(event.metadata().keySet()));
+            assertEquals("replaced", event.metadata().get("a"));
+        }
+
+        @Test
+        void dataString_shouldEncodeAsUtf8() {
+            Event event = Event.builder().type("t").tag("x").data("héllo ✓").build();
+
+            assertArrayEquals("héllo ✓".getBytes(StandardCharsets.UTF_8), event.data());
+        }
+
+        @Test
+        void build_shouldApplyConstructorValidation() {
+            var missingType = assertThrows(IllegalArgumentException.class,
+                    () -> Event.builder().tag("x").data(PAYLOAD).build());
+            assertEquals("type must not be null or blank", missingType.getMessage());
+
+            var missingTags = assertThrows(IllegalArgumentException.class,
+                    () -> Event.builder().type("t").data(PAYLOAD).build());
+            assertEquals("tags must not be null or empty", missingTags.getMessage());
+
+            var missingData = assertThrows(IllegalArgumentException.class,
+                    () -> Event.builder().type("t").tag("x").build());
+            assertEquals("data must not be null", missingData.getMessage());
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> Event.builder().type("t").tag("x").data((String) null).build());
+        }
+
+        @Test
+        void addingNullValues_shouldThrow() {
+            Event.Builder builder = Event.builder();
+
+            assertThrows(IllegalArgumentException.class, () -> builder.tag(null));
+            assertThrows(IllegalArgumentException.class, () -> builder.tags((String[]) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.tags((List<String>) null));
+            assertThrows(IllegalArgumentException.class, () -> builder.tags("a", null));
+            assertThrows(IllegalArgumentException.class, () -> builder.metadata(null, "v"));
+            assertThrows(IllegalArgumentException.class, () -> builder.metadata("k", null));
+            assertThrows(IllegalArgumentException.class, () -> builder.metadata((Map<String, String>) null));
+        }
+
+        @Test
+        void modifyingBuilderAfterBuild_shouldNotAffectBuiltEvent() {
+            Event.Builder builder = Event.builder().type("t").tag("a").data(PAYLOAD).metadata("k", "v");
+            Event event = builder.build();
+
+            builder.tag("b").metadata("k2", "v2");
+
+            assertEquals(List.of("a"), event.tags());
+            assertEquals(Map.of("k", "v"), event.metadata());
+        }
+    }
 }

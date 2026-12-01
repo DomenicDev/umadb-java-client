@@ -1,5 +1,6 @@
 package io.umadb.client;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,5 +39,43 @@ class TrackingInfoTest {
 
         assertEquals(SOURCE, advanced.source());
         assertEquals(99L, advanced.position());
+    }
+
+    @Nested
+    class BuilderTest {
+
+        @Test
+        void build_shouldEqualTrackingInfoOf() {
+            TrackingInfo built = TrackingInfo.builder()
+                    .source("order-projection")
+                    .position(42L)
+                    .build();
+
+            assertEquals(TrackingInfo.of("order-projection", 42L), built);
+        }
+
+        @Test
+        void build_shouldAcceptPositionZero() {
+            TrackingInfo built = TrackingInfo.builder().source("s").position(0L).build();
+
+            assertEquals(0L, built.position());
+        }
+
+        @Test
+        void build_withoutPosition_shouldThrow() {
+            var ex = assertThrows(IllegalArgumentException.class,
+                    () -> TrackingInfo.builder().source("s").build());
+            assertEquals("position must be set", ex.getMessage());
+        }
+
+        @Test
+        void build_shouldApplyConstructorValidation() {
+            var missingSource = assertThrows(IllegalArgumentException.class,
+                    () -> TrackingInfo.builder().position(1L).build());
+            assertEquals("source must not be null or blank", missingSource.getMessage());
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> TrackingInfo.builder().source("s").position(-1L).build());
+        }
     }
 }

@@ -104,4 +104,127 @@ public record ReadRequest(
         return new ReadRequest(query, start, backwards, limit, batchSize);
     }
 
+    /**
+     * Returns a new builder for constructing a {@code ReadRequest} fluently.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * ReadRequest request = ReadRequest.builder()
+     *         .query(query)
+     *         .start(0)
+     *         .backwards()
+     *         .limit(10)
+     *         .build();
+     * }</pre>
+     * An unconfigured builder is equivalent to {@link #all()}.
+     *
+     * @return a new {@link Builder} with default settings
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * A mutable builder for {@link ReadRequest}.
+     * <p>
+     * All settings are optional; the read direction defaults to forwards. Validation
+     * is performed by {@link #build()}, which applies the same rules as the
+     * {@link ReadRequest} constructor. Builders are not thread-safe.
+     */
+    public static final class Builder {
+
+        private Query query;
+        private Long start;
+        private boolean backwards;
+        private Integer limit;
+        private Integer batchSize;
+
+        private Builder() {
+        }
+
+        /**
+         * Sets the query selecting which events to read.
+         *
+         * @param query the query; may be {@code null} to read all events
+         * @return this builder
+         */
+        public Builder query(Query query) {
+            this.query = query;
+            return this;
+        }
+
+        /**
+         * Sets the sequence position to start reading from.
+         *
+         * @param start the start position; must be &gt;= 0
+         * @return this builder
+         */
+        public Builder start(long start) {
+            this.start = start;
+            return this;
+        }
+
+        /**
+         * Reads events in ascending order (the default).
+         *
+         * @return this builder
+         */
+        public Builder forwards() {
+            this.backwards = false;
+            return this;
+        }
+
+        /**
+         * Reads events in descending order.
+         *
+         * @return this builder
+         */
+        public Builder backwards() {
+            this.backwards = true;
+            return this;
+        }
+
+        /**
+         * Sets the read direction.
+         *
+         * @param backwards {@code true} to read in descending order
+         * @return this builder
+         */
+        public Builder backwards(boolean backwards) {
+            this.backwards = backwards;
+            return this;
+        }
+
+        /**
+         * Sets the maximum number of events to return.
+         *
+         * @param limit the limit; must be &gt; 0
+         * @return this builder
+         */
+        public Builder limit(int limit) {
+            this.limit = limit;
+            return this;
+        }
+
+        /**
+         * Sets the batch size hint for streamed responses.
+         *
+         * @param batchSize the maximum number of events per response; must be &gt; 0
+         * @return this builder
+         */
+        public Builder batchSize(int batchSize) {
+            this.batchSize = batchSize;
+            return this;
+        }
+
+        /**
+         * Builds the {@link ReadRequest}.
+         *
+         * @return a new {@code ReadRequest}
+         * @throws IllegalArgumentException if validation constraints are violated
+         */
+        public ReadRequest build() {
+            return new ReadRequest(query, start, backwards, limit, batchSize);
+        }
+    }
 }
