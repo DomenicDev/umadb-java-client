@@ -5,7 +5,13 @@ plugins {
 }
 
 group = 'io.umadb'
-version = '0.8-SNAPSHOT'
+// The version lives in gradle.properties. Releases override it from the Git tag
+// (see .github/workflows/publish.yml), so it never needs a release commit.
+
+// Published bytecode targets Java 25, independent of the JDK running the build.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
 
 repositories {
     mavenCentral()

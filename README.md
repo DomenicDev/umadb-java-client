@@ -8,6 +8,9 @@ A lightweight Java client for interacting with the [UmaDB event store](https://u
 
 ## Installation
 
+> **Requires Java 25 or newer.** The library is compiled for Java 25 and does not run on
+> older JVMs.
+
 Add the following dependency to either the `build.gradle` or `pom.xml` file in your project.
 
 ### Gradle

@@ -1,0 +1,25 @@
+# Categories for GitHub's automatically generated release notes
+# ("Generate release notes" when drafting a release). Pull requests are sorted by label;
+# Dependabot labels its pull requests "dependencies" automatically.
+# https://docs.github.com/repositories/releasing-projects-on-github/automatically-generated-release-notes
+
+changelog:
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking-change
+    - title: New features
+      labels:
+        - enhancement
+    - title: Bug fixes
+      labels:
+        - bug
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Dependency updates
+      labels:
+        - dependencies
+    - title: Other changes
+      labels:
+        - "*"
